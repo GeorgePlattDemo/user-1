@@ -1,4 +1,4 @@
-import { requestFor, evaluate } from "./window-request.mjs";
+import { requestFor, evaluate, hosted } from "./window-request.mjs";
 
 const escapeText = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const expected = "dd14d7d07adffe79b2549cdb1ce6f562ff38327d3c9d757233b42d461409fc2f";
@@ -91,7 +91,7 @@ function connectedPanel(state, help, status, render) {
       ${ids.map(id => `<label><input type="checkbox" data-upgrade="${id}" ${state.upgrades.includes(id) ? "checked" : ""}> ${id}</label>`).join(" ")}
     </fieldset>
     <p>Vinyl double-hung inserts · standard installation · ${revised ? "prior visit excluded" : "one measurement visit"}.</p>
-    <details><summary>Review exactly what will be sent to local Store One</summary><pre></pre></details>
+    <details><summary>Review exactly what will be sent to Store One</summary><pre></pre></details>
     <button class="primary" data-send ${state.pending ? "disabled" : ""}>${state.pending ? "Waiting for Store One…" :
       changed ? "Request fresh pricing on the new basis" : "Send sample for Store One budget"}</button>
     <p class="wp-hold">Professional site verification and acceptance required. No order authority.</p>`);
@@ -147,7 +147,7 @@ function invalidate(state) {
 
 export async function mount(el, state, notes, help) {
   state.ids ??= [...pilot];
-  const connected = location.origin === "http://127.0.0.1:8091";
+  const connected = hosted() || location.origin === "http://127.0.0.1:8091";
   state.serial ??= 0;
   state.upgrades ??= [...pilot];
   state.pending = null;
@@ -158,7 +158,7 @@ export async function mount(el, state, notes, help) {
     scenarios = await verifyFixture(await response.arrayBuffer());
   }
   el.innerHTML = `<h3>Window replacement · Home-1</h3>
-    <p>Fictional exercise • ${connected ? "Local Store One · Send shares only the previewed fictional request with 127.0.0.1:8092. No orders." : "Offline Store One snapshots only. Nothing is sent or ordered."} This exercise resets on reload and stays outside your notes and export.</p>
+    <p>Fictional exercise • ${hosted() ? "Private Store One · Send shares only the previewed fictional request through User-1. No orders." : connected ? "Local Store One · Send shares only the previewed fictional request with 127.0.0.1:8092. No orders." : "Offline Store One snapshots only. Nothing is sent or ordered."} This exercise resets on reload and stays outside your notes and export.</p>
     <p>Goal: improve afternoon comfort. Explore vinyl inserts in two bedroom openings and one stair landing.</p>
     ${help ? "<aside>STB Helper · Do all three windows get afternoon sun? The landing may have a different problem. Compare the two sources before requesting a visit.</aside>" : ""}
     <div class="row"><button data-reset>Load three openings</button><button data-clear>Clear</button></div>
