@@ -248,3 +248,24 @@ h2:focus {
 #cell article p {
   white-space: pre-wrap;
 }
+
+#window-pilot {
+  padding: 16px 0;
+  border-block: 1px solid #c4d7de;
+  margin-bottom: 18px;
+}
+#window-pilot details { padding: 10px; margin-block: 10px; }
+#window-pilot small { display: block; color: #36536b; font-weight: 400; }
+.wp-list label, .wp-line {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ccd8df;
+}
+.wp-list label { cursor: pointer; }
+.wp-list input { width: 20px; height: 20px; flex: none; accent-color: #08746c; }
+.wp-line { justify-content: space-between; font-size: 14px; }
+.wp-line strong { white-space: nowrap; }
+.wp-budget { background: #e9f5f1; padding: 14px; border-radius: 8px; margin-block: 12px; }
+.wp-budget h3 { color: #075246; margin-block: 8px; }
+.wp-hold { border-left: 4px solid #ba6a10; padding: 10px; background: #fff6e4; }
