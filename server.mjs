@@ -1,0 +1,82 @@
+// Public User-1 shell. Only the confirmed fictional budget can reach private Store One.
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { requestFor, checkReply } from "./04-home/window-request.mjs";
+
+const route = "/v1/home-1/window-budget";
+const types = { html: "text/html", css: "text/css", mjs: "text/javascript", txt: "text/plain" };
+const assets = new Map();
+for (const file of [
+  "index.html", "04-home/app.mjs", "04-home/home.css", "04-home/model.mjs",
+  "04-home/example.html", "04-home/example.css", "04-home/example.mjs",
+  "04-home/window-request.mjs", "04-home/window-pilot.mjs",
+  "06-custody/intake.html", "06-custody/CUSTODY-CHAIN.txt",
+]) {
+  let body = readFileSync(new URL(file, import.meta.url), "utf8");
+  if (file === "index.html") body = body.replace("<head>", '<head><meta name="home-budget" content="same-origin">');
+  assets.set("/" + file, [types[file.split(".").pop()], body]);
+}
+
+// Reconstruct the same owner-approved projection before crossing the service boundary.
+function sample(job) {
+  if (!Array.isArray(job?.units) || !job.units.length || job.units.length > 14 ||
+      !/^r[1-9]\d{0,8}$/.test(job.revisionId)) return false;
+  const ids = job.units.map(u => u.openingId);
+  if (new Set(ids).size !== ids.length || ids.some(id => !/^W-0(0[1-9]|1[0-4])$/.test(id))) return false;
+  const upgrades = (job.optionUnits["PV-SB-OPT-TRIPLE"] ?? []).map(id => id.replace("U-", "W-"));
+  if (job.catalogHash && !["catalogHash", "stockHash", "envelopeHash"].every(k =>
+    typeof job[k] === "string" && /^sha256:[a-f0-9]{64}$/.test(job[k]))) return false;
+  return isDeepStrictEqual(job, requestFor(ids, upgrades, Number(job.revisionId.slice(1)),
+    job.services.length === 1, job.catalogHash ? job : null));
+}
+
+export function homeServer(origin, token, transport = fetch) {
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(origin) || !/^[0-9a-f]{64}$/.test(token)) throw Error("Missing Project One settings");
+  return createServer(async (req, res) => {
+    function send(code, data = {}, type = "application/json") {
+      res.writeHead(code, {
+        "Content-Type": type + "; charset=utf-8", "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+      });
+      res.end(typeof data === "string" ? data : JSON.stringify(data));
+    }
+    const path = req.url.split("?")[0];
+    if (req.method === "GET" || req.method === "HEAD") {
+      if (path === "/healthz") return send(200, { service: "user-1" });
+      const asset = assets.get(path === "/" ? "/index.html" : path);
+      return asset ? send(200, asset[1], asset[0]) : send(404);
+    }
+    if (req.url !== route || req.method !== "POST") return send(405);
+    if (req.headers.origin !== origin) return send(403);
+    if (req.headers["content-type"] !== "application/json") return send(415);
+    let job;
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > 8192) return send(413);
+        chunks.push(chunk);
+      }
+      job = JSON.parse(Buffer.concat(chunks).toString());
+      if (!sample(job)) return send(400);
+    } catch { return send(400); }
+    try {
+      const r = await transport("http://store-one.railway.internal:8080" + route, {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(job), redirect: "error", signal: AbortSignal.timeout(4500),
+      });
+      if (!r.ok) return send(502);
+      const receipt = await r.json();
+      checkReply(job, receipt);
+      return send(200, receipt);
+    } catch { return send(502); }
+  });
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  homeServer(process.env.PUBLIC_ORIGIN, process.env.WINDOW_TOKEN).listen(Number(process.env.PORT), "::");
+}

@@ -99,7 +99,7 @@ function guide() {
   $("guide").textContent =
     "STB Helper · Local guidance — " +
     (page === "lib"
-      ? "Use Critical fit for a measured alcove or Space utilization for a window seat. Check which measurements apply before entering them in System."
+      ? "Use Critical fit for a measured alcove or Space utilization for a window seat. Check which measurements apply before saving an idea."
       : page === "table"
         ? "Choose a project and review its open questions. A supplier answer applies to a particular revision. Recheck it after a change."
         : prompts[i] ||
@@ -319,7 +319,7 @@ function review() {
   );
 }
 const link =
-  '<a class="action" target="_blank" rel="noopener noreferrer" href="https://system-candidate-production.up.railway.app/#projects">Open System library ↗</a>';
+  '<a class="action" href="/#projects" data-library>Open project library</a>';
 function receipt(e, count) {
   const basis = e.basis ? "Design " + e.basis : "No design linked";
   const caution =
@@ -439,7 +439,7 @@ function matrix() {
     (!lines
       ? "<p>Activate a saved candidate below or add a new idea to start a row.</p>"
       : "") +
-    "<p>Woodwork opens separately in System. Select the matching tile there. No home data is sent.</p><small>Idea precedes " +
+    "<p>Woodwork ideas stay in this home. No home data is sent.</p><small>Idea precedes " +
     trail.join(" → ") +
     "</small></div>" +
     '<div class="panel"><h2>Activity archive</h2><p>Newest saved notes first, including inactive projects. Local history can be replaced by import.</p><div class="archive">' +
@@ -538,9 +538,7 @@ function openCell(project, stage) {
 }
 function catalogue() {
   return (
-    '<div class="panel"><h2>Scan-to-Build</h2><p>Open the application for a standalone job or add an idea to this home. Select the matching tile in System. No record is sent or imported.</p>' +
-    link +
-    ' <a href="https://system-candidate-production.up.railway.app/" target="_blank" rel="noreferrer">Full application ↗</a>' +
+    '<div class="panel"><h2>Scan-to-Build</h2><p>Choose a project to add an idea to this home. The separate woodworking demonstration and component tool do not receive this record.</p>' +
     library
       .map(
         (x, i) =>
@@ -559,7 +557,7 @@ function catalogue() {
           '">Add idea</button></div>',
       )
       .join("") +
-    '<p><a target="_blank" rel="noreferrer" href="https://system-candidate-production.up.railway.app/live/component-tool.html?v=public-conformance-20261017">Separate registered component tool ↗</a></p><small>Library order from System d2686cd0. The linked service may change. Its Store and fulfillment are simulated.</small></div>'
+    '<small>Library order from System d2686cd0. Adding an idea starts a local project only.</small></div>'
   );
 }
 function render(section) {
@@ -723,6 +721,12 @@ $("upload").onchange = async () => {
   }
   $("upload").value = "";
 };
+document.addEventListener("click", event => {
+  if (!event.target.closest("[data-library]")) return;
+  event.preventDefault();
+  go("lib");
+});
 if (example && location.hash !== "#new") page = "table";
+if (location.hash === "#projects") page = "lib";
 render(example && location.hash === "#new" ? 5 : undefined);
 if (example && location.hash === "#new") $("name").focus();

@@ -50,3 +50,17 @@ The optional Helper gives local guidance. Both paths use the same request and re
 
 For automation leave only the Store process running. Run `python3 05-verification/window-http.py`
 from User-1. The test starts its own browser-facing server on port 8091.
+
+## Project One hosting
+
+Run node server.mjs with PORT, the exact HTTPS PUBLIC_ORIGIN without a trailing slash,
+and the private WINDOW_TOKEN shared with Store One. The server enables same-origin
+requests only on the hosted page. It serves an explicit asset list, validates the sample,
+and sends the budget request to store-one.railway.internal on port 8080. There is no
+fallback to snapshots or Project Zero on error. The library stays local. The standalone
+tools remain in the separate System demonstration. Static files served without this
+server retain the offline and loopback modes described above.
+
+When changing origins, export the local record from the original site before retiring it.
+Import it on the new site only after reviewing the replacement prompt. Browser storage
+does not follow a domain change.

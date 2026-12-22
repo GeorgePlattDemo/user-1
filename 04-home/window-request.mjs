@@ -53,8 +53,12 @@ export function checkReply(job, { storeId, answer: a }) {
   return { job, storeId, answer: a };
 }
 
+export function hosted() {
+  return Boolean(document.querySelector('meta[name="home-budget"][content="same-origin"]'));
+}
+
 export async function evaluate(job) {
-  const result = await fetch("http://127.0.0.1:8092/v1/home-1/window-budget", {
+  const result = await fetch(hosted() ? "/v1/home-1/window-budget" : "http://127.0.0.1:8092/v1/home-1/window-budget", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(job),
     credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", cache: "no-store",
     signal: AbortSignal.timeout(6000),
