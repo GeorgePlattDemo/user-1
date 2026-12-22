@@ -1,6 +1,6 @@
 ---
 name: stb-home-intake
-description: Rehearse or review User-1 home evidence intake, conflicting measurements, STB Helper follow-ups, homeowner data sovereignty, voluntary price and outcome sharing and specialty replacement gates using fictional cases. Use for binder-to-window walkthroughs and testing what can proceed before a provider accepts work.
+description: Rehearse or review User-1 home evidence intake, conflicting measurements, STB Helper follow-ups, homeowner data sovereignty, voluntary price and outcome sharing and specialty replacement gates using fictional cases. Include regional roof costs, closeout invitations and follow-up consent. Use for binder-to-window walkthroughs and testing what can proceed before a provider accepts work.
 compatibility: Python 3.10 or later for the optional offline rehearsal. No network or credentials required.
 ---
 
@@ -25,6 +25,10 @@ Read [the guardrails](references/02-Governance-Guardrails.md) first. Use fiction
 5. Use sections 8–10 of the doctrine to locate the matrix cell. Apply the guardrails in order. Explain remaining work the owner can do while blocked. Require a site visit, field results for every selected opening and separate provider acceptance before the Store's final answer. Recheck dependencies after a change.
 6. Return a draft using the fields below. Resume only after checking current permissions, source revisions, scope and unresolved decisions again. Preserve previous findings. Never infer approval from a saved summary.
 
+## Shared outcomes
+
+For closeout or regional research use [the outcome contract](references/08-Shared-Outcomes.md) and the final roof scene in [the Helper scripts](references/03-Helper-Scripts.md). Invite once when appropriate. Do not infer participation. Keep statistics, searchable cards, social posts and follow-up permissions separate. A proposal cannot supply a paid price. Label every example fictional.
+
 ## Return a reviewable draft
 
 - Owner objective and proposed solution, separately
@@ -45,6 +49,7 @@ From the repository root run:
 ```sh
 python3 .agents/skills/stb-home-intake/scripts/04-gate-rehearsal.py
 python3 .agents/skills/stb-home-intake/scripts/07-sharing-rehearsal.py
+python3 .agents/skills/stb-home-intake/scripts/09-regional-rehearsal.py
 ```
 
 The [offline exercise](scripts/04-gate-rehearsal.py) uses fixed fictional inputs. A failed assertion requires investigation. Its last possible step is review of a separate order action. It cannot accept a job or transact. It tests snapshots of the gate sequence, not identity, receipt authenticity, chronology, access controls or live model behavior.

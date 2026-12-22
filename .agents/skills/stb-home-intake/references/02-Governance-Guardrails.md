@@ -54,3 +54,7 @@ This proposed policy leaves the [complete governance sources](https://github.com
 ## Demonstration boundary
 
 Use fictional records, simulated responses and no external side effects. The accompanying Python exercise tests decision sequencing using supplied facts. Production enforcement requires identity, consent, provider-specific measurement validation, current records, secure storage and transaction controls. Passing an exercise never authorizes work.
+
+## After completion
+
+Follow [Shared Outcomes](08-Shared-Outcomes.md). A closeout invitation is optional and can occur once with guidance enabled. No posting, search indexing, statistics contribution or subsequent contact follows from completion. Require separate grants for each. Recheck every release and reminder. A refusal never restricts access to Research. Hold live publication pending privacy, identity and release controls.

@@ -16,13 +16,14 @@ The [custody note](../../../../06-custody/CUSTODY-CHAIN.txt) sets the direction.
 - Never reuse a household submission for advertising, resale, model training, unrelated projects or lead generation under a service grant. Do not send a household archive to an AI service by default. Explain recipient policies before proposing a transfer.
 - Provide a history of grants, disclosures, corrections and withdrawals. Enable future access to be stopped where controlled. Make any limitations visible before consent.
 
-## 2. Four distinct views
+## 2. Five distinct views
 
 | View | May contain | Boundary |
 |---|---|---|
 | Private home record | Original sources, full scope history, address, itemized invoices, preferences, claims and disputes | Owner-controlled storage and recovery. Never a public link |
 | Service packet | Only fields needed for one named recipient and action. An address may be necessary for a visit | Separate authorization for each recipient and purpose. Return results to the owner |
 | Community contribution | Chosen comparable fields, grouped by broad area and period if eligible | Separate opt-in. Release only approved aggregates after disclosure-risk review |
+| Searchable regional card | Separately approved completed outcome for a broad region | Individual publication permission is required. Statistics-only records cannot appear here |
 | Social card | Owner-selected price, outcome or both with enough context to interpret the result | Standalone public copy. No path into the home record. A social account may identify its author |
 
 Household members and advisers can receive narrowly scoped private copies. A named recipient can retain or forward a copy. A public post can be copied permanently. Removing a hosted link cannot recall screenshots, downloads or third-party posts. A future community aggregate must suppress small or unusual groups, restrict repeated queries that reveal a single project, and document correction and withdrawal limits. Until those rules and thresholds are independently tested, hold aggregate release. Never describe a social card as anonymous.
@@ -37,7 +38,7 @@ Household members and advisers can receive narrowly scoped private copies. A nam
 | Purchase | A paid amount, basis, currency, quantity, fees and credits as applicable | What money actually changed hands |
 | Fulfillment | Observed result, elapsed time, unresolved issues, callbacks and later corrections | Whether the original goal was met over time |
 
-Keep all five columns usable with sharing disabled. Within each relevant cell offer a quiet, optional action. Never require publication at closeout. A person reading a shared result may bring it into Research as context. It conveys no current offer, verified dimension, right to a quoted price, product endorsement or permission to contact the contributor.
+Apply [the Shared Outcomes contract](08-Shared-Outcomes.md) to invitations, searchable cards, group contributions and follow-up consent. Keep all five columns usable with sharing disabled. Within each relevant cell offer a quiet, optional action. Never require publication at closeout. A person reading a shared result may bring it into Research as context. It conveys no current offer, verified dimension, right to a quoted price, product endorsement or permission to contact the contributor.
 
 ## 4. A concrete comparison
 

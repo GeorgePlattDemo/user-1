@@ -124,7 +124,7 @@ From the repository root run `python3 .agents/skills/stb-home-intake/scripts/04-
 
 ## Optional sharing exercise across the matrix
 
-Only start when the owner chooses the sharing control. Do not prompt again after a refusal.
+Offer one optional invitation at confirmed closeout with Helper enabled. Start drafting only when the owner chooses the sharing control. Do not prompt again after dismissal or refusal.
 
 Owner — “I want my neighbors to know what actually happened.”
 
@@ -143,3 +143,33 @@ Owner — “Actually, keep it here.”
 Helper — “The record stays private. You can still use it for your next project.”
 
 Manual check — With guidance off, the same controls show the destination, exact preview, limits on withdrawal and cancel action. No choice transfers data in this demonstration. Another homeowner may save a sample card as Research, with its evidence label intact. It cannot become a Store answer.
+
+## Roof closeout and regional research
+
+Use [the fictional roofing receipt](08-Shared-Outcomes.md). Offer a single invitation after recorded completion with guidance enabled.
+
+Helper — “Your roof replacement is recorded. Would you like to help other homeowners compare completed jobs in your region? You can leave everything private.”
+
+If yes, ask whether the owner wants group statistics only, a searchable regional card or a separate social post. Explain the audience. Ask what to include. A choice for one purpose carries no authority for another.
+
+Owner — “Show what I paid per square.”
+
+Helper — “The paid total was $15,600 for 30 installed squares. That works out to $520 per square. The supplier delivered 33 squares including waste. Would you like to review the calculation and included work?”
+
+If only a quote exists, explain what is missing. If the owner withholds area, explain how publishing both total and rate can reveal it. Withhold derived fields that would expose a withheld fact. Offer a narrower preview and require approval again.
+
+Owner — “Only contribute to the statistics.”
+
+Helper — “No individual project will appear in search. Would you like to review the fields for the group calculation?”
+
+After a separate reminder opt-in, rehearse a one-year visit to the record.
+
+Helper — “You wanted to stop the leak. Has it returned since the roof was finished?”
+
+Record any callback or warranty result privately. Ask separately about contributing an update. No response remains unknown.
+
+Second owner — “Show me what people within 50 miles of Greensboro actually paid last year.”
+
+Helper — “This example covers the Piedmont Triad. I cannot confirm a 50-mile boundary. Would you like to see the regional example instead?”
+
+Only after agreement present a labeled fictional summary with scope, sample size, evidence limits and period. If withheld, say there is insufficient shareable evidence. Never require a contribution to read a result. With guidance off, rehearse the same destination, field controls, geography approval and cancellation manually.

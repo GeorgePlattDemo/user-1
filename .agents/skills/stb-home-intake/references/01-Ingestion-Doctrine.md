@@ -149,3 +149,7 @@ Outdoor Build separates plan interpretation, material takeoff and Store capabili
 Start with 14 example openings. Select three. Import a binder row twice and a trim-inclusive report once. Preserve three selected openings. Show preliminary options and the assessment fee separately. Two openings clear. One has a sill concern. Compare a revised full-frame proposal with a two-opening alternative. Require a fresh answer for the chosen scope. Return the installed products and preserve the unresolved third opening if deferred.
 
 Measure repeated entry, unresolved matches, corrections, provider time on site, changes after verification, unexpected charges and callbacks. Count owner effort as well as Store effort. A successful pilot preserves every necessary professional decision while reducing repeated clerical work.
+
+## 11. Bring an outcome into Research
+
+Use [Shared Outcomes](08-Shared-Outcomes.md) to move a voluntarily contributed result from Fulfillment into another owner's Research. Retain the period, scope, evidence class and limitations. Never import another household's outcome as this home's baseline, provider verification or Store price.
