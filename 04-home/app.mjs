@@ -449,6 +449,7 @@ function matrix() {
     "</div>"
   );
 }
+const windowSessions = new Map();
 function openCell(project, stage) {
   const p = record.projects[project],
     box = $("cell");
@@ -521,6 +522,18 @@ function openCell(project, stage) {
     if (before !== record) box.close();
     else $("error").textContent = $("message").textContent;
   };
+  if (example && project === 1 && p.type === "Windows" && [1, 2].includes(stage)) {
+    const pilot = document.createElement("section");
+    pilot.id = "window-pilot";
+    pilot.textContent = "Loading the local window exercise…";
+    box.querySelector("#cell-title").after(pilot);
+    if (!windowSessions.has(project)) windowSessions.set(project, {});
+    import("./window-pilot.mjs")
+      .then(({ mount }) => mount(pilot, windowSessions.get(project), p.notes, help))
+      .catch(() => {
+        pilot.textContent = "Window example unavailable. Owner notes remain available.";
+      });
+  }
   box.showModal();
 }
 function catalogue() {
