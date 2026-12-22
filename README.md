@@ -1,39 +1,32 @@
 # Scan-to-Build | User-1
 
-What if you could use what you learned replacing a window when you came back a year later to build a seat beneath it?
+User-1 is the owner-controlled workspace for Scan-to-Build. It holds what was requested: definition, geometry, measurements, provenance, and the home record. It does not manufacture operating results.
 
-The finished sill height matters to both projects. A rough opening measured before installation answers a different question. A useful home record would tell you which measurement you have, who supplied it, when it was taken and what still needs checking before you order wood.
+**Authority.** Program ([3d-solutions-program](https://github.com/GeorgePlattDemo/3d-solutions-program)) is the parent: research purpose, economic questions, evidence. System and Store Zero remain the reference pair and are not absorbed here. Store One answers for what it can supply. AI proposes; the human confirms; the Store decides. AI never verifies a measurement, approves a purchase, or authorizes work.
 
-User-1 is the owner’s workspace under development for Scan-to-Build. Begin with one idea or assemble a record of the whole home. A person who wants two boards cut should be able to begin without describing the rest of the house.
+**Status (honest).** Guest play, selective intake, home record, and work-package export are under development. Helper is fenced (proposes Interpreted values only; live AI disabled). Commercial events, pricing, and manufacturing in linked System demonstrations are simulated or virtual. No physical execution authority is granted by any software result here. Demonstration owner/property is User-1 / Home-1 (fictional).
 
-[Open Scan-to-Build](https://system-candidate-production.up.railway.app/) · [Browse the project library](https://system-candidate-production.up.railway.app/#projects) · [Explore the research](https://github.com/GeorgePlattDemo/3d-solutions-program)
+## Recommended review sequence
 
-## My home
+Each artifact establishes the terms the next uses.
 
-Build a baseline from public records, documents you already have, reports you authorize and facts only you can supply. Keep a disagreement between two sources visible. An empty field means the answer is unknown.
+| Order | Artifact | What it gives the reader |
+| --- | --- | --- |
+| 1 | This README | Authority boundaries, honest status, and the reading order for User-1. |
+| 2 | [NARRATIVE.md](NARRATIVE.md) | Human journey first: how an owner carries intent and measurements across projects, and what the system does (and does not) establish. |
+| 3 | [01-definitions/DEFINITIONS.md](01-definitions/DEFINITIONS.md) | Shared vocabulary, status terms (Declared · Imported · Interpreted · Measured · Confirmed · Store-provided · Unresolved), and refusal reason codes. One authority per fact. |
+| 4 | Design system (tokens, components, status bar, refusal block) | Shared presentation rules used by every surface. Phone-first. |
+| 5 | Guest play and selective intake | No-account entry, then interview-style facts on save. Imported facts carry source/date/confidence; disagreements stay visible; empty means unknown. |
+| 6 | Home record and work-package export | Projects accumulate; measurements reusable with provenance (rough opening ≠ finished sill). Exportable definition + measurements + configuration + labor scope + exclusions + unresolved. |
+| 7 | Fenced Helper | Clarifying questions and refusal explanations. Proposes only as Interpreted. User controls what it may see. |
+| 8 | Windows work package (illustrative EagleView-type data labeled) | Sizing/exposure explained plainly; windows + labor written package with explicit exclusions and unresolved items. |
 
-You decide which ideas become projects. You can investigate a window replacement, set aside a deck repair and continue a woodworking project without committing to any purchase. The record should remain useful when a supplier changes or you take your information elsewhere.
+## Related homes
 
-## My projects
-
-Idea is where you bring the problem. A photograph, a sketch, a plan or a few words may be the beginning. For a woodworking project, [System](https://github.com/GeorgePlattDemo/new-system) defines the six steps that follow.
-
-Intent → The bench → The Store answers → Your call → We cut it → Pick up & build
-
-At Intent you establish what matters and which choices the project needs. At the bench you adjust those choices. Each Store answers for its own materials, capabilities, work and price. You decide what happens next.
-
-## Guidance when you want it
-
-STB Helper should be able to ask, “Has the new sill been installed, or is this the old measurement?” It should show why the answer matters, point to the relevant record and let you continue independently.
-
-The design calls for optional guidance from the first idea through later maintenance. You control what the helper may see. A suggestion cannot verify a measurement, approve a purchase or authorize work.
-
-## What this project investigates
-
-Can one person carry information between trades without having to reconstruct the same job at each handoff? Can a supplier answer a better-defined request with less manual intervention? Can the owner see what remains unresolved before money or material moves?
-
-[Program](https://github.com/GeorgePlattDemo/3d-solutions-program) frames these questions. [Review](https://github.com/GeorgePlattDemo/scan-to-build-review) preserves the earlier vision. System maintains the shared definitions and customer journey. [Store Zero](https://github.com/GeorgePlattDemo/store-zero) provides the reference supplier. [Store One](https://github.com/GeorgePlattDemo/store-one) investigates independent yard participation.
-
-User-1 and Home-1 identify a demonstration owner and property. Use fictional information. The current System demonstration models commercial and manufacturing events. A software result grants no physical execution authority.
+- [Program](https://github.com/GeorgePlattDemo/3d-solutions-program) — research purpose and evidence.
+- [System](https://github.com/GeorgePlattDemo/new-system) — shared definitions and customer journey (reference).
+- [Store Zero](https://github.com/GeorgePlattDemo/store-zero) — reference supplier.
+- [Store One](https://github.com/GeorgePlattDemo/store-one) — independent yard implementation.
+- [Review package](https://github.com/GeorgePlattDemo/scan-to-build-review) — earlier vision (mix of good concepts and fabricated examples; the latter are not evidence).
 
 Define it once. Nobody downstream should have to redraw it.
