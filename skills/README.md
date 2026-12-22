@@ -4,7 +4,7 @@ Local, reviewable guidance for the fenced helper. One focused page per topic. In
 
 These pages contain trade-level practices and code awareness. They are not evidence, not measurements, not structural calculations, and not authorization of work. Applicable local code, manufacturer instructions, and professional review govern.
 
-The helper may draw on the relevant page to explain why a question matters or to propose an Interpreted clarification. It may not confirm a measurement, declare code compliance, or approve a method.
+Reconciled with [../01-definitions/STATUS-AND-REFUSALS.md](../01-definitions/STATUS-AND-REFUSALS.md). Each page maps practices to the shared status vocabulary and refusal reason codes where relevant. The helper may draw on the relevant page to explain why a question matters or to propose an Interpreted clarification. It may not confirm a measurement, declare code compliance, or approve a method. Refusal explanations must include the reason code, a human-readable sentence, and what would change the answer.
 
 ## Pages
 
