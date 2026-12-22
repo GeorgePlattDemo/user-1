@@ -1,0 +1,23 @@
+# Run the local workspace
+
+From the root of this branch use Python 3.10 or later.
+
+```sh
+python3 -m http.server 8091 --bind 127.0.0.1
+```
+
+Open [Home-1](http://127.0.0.1:8091/) in a separate browser profile. Use fictional records only. The same browser profile, host and port retain the record in local storage. A shared profile exposes it to other users and applications on the same origin. Export JSON before clearing browser storage. Import replaces the record after confirmation. The full export includes private facts, old entries, candidate notes and preferences. Keep it outside the repository.
+
+## Try a window seat
+
+1. In Envelope & measurements add a reported finished sill height. Include units, room and source date. Review it and enter another height as conflicting.
+2. Under Ideas & projects add Windows with the room, frame choice and opening reference. Save it as a candidate.
+3. In Project library choose Add idea beside Space utilization. Name the seat and identify the window in Related projects. Record the disputed height under Open questions.
+4. Activate the seat. Review the baseline and record a snapshot. Only the seat appears in the working table. The window remains available as a candidate.
+5. Open the System library and select Space utilization there. Check the applicable measurement yourself. No facts transfer automatically. Use the independent component tool for separate component sets.
+
+## Where the application runs
+
+[System’s trail contract](https://github.com/GeorgePlattDemo/new-system/blob/d2686cd01a52fa1c14a8cc03eed220e63832a294/public/live/stb-trail-contract.js) supplies the five project names and step order. [System’s application](https://github.com/GeorgePlattDemo/new-system/blob/d2686cd01a52fa1c14a8cc03eed220e63832a294/public/live/system-build-current.html) handles the library fragment. Idea precedes the numbered trail. Start your own opens on Intent with a route back to Idea. System independently determines what is supported. External links open the deployed application, which can change independently.
+
+The home record contains no credentials, Store adapter or purchase control supplied by this project. Use a single tab. Storage is limited to a 5 MB formatted export and browser quota. The current prototype supports creation, activation and return to candidates. Corrections to project notes require a new candidate. Future System integration needs a reviewed exchange of project identity, revision, owner-approved fields and attributable results.

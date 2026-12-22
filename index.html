@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Home-1 · Scan-to-Build</title>
+    <link rel="stylesheet" href="04-home/home.css" />
+  </head>
+  <body>
+    <header>
+      <div><strong>Scan-to-Build</strong> <span>/ User-1</span></div>
+      <nav>
+        <button id="home">My home</button><button id="table">My projects</button
+        ><button id="lib">Project library</button>
+      </nav>
+    </header>
+    <main>
+      <p class="tag">HOME-1 &nbsp; / &nbsp; LOCAL STUDY</p>
+      <h1 id="title">Build your home record</h1>
+      <p id="notice">
+        Use fictional data. Saved on this browser profile, unencrypted. Anyone
+        using this profile can read it. Export before clearing site data. No
+        external sharing or live AI.
+      </p>
+      <div class="tools">
+        <button id="export">Export full record</button
+        ><button id="import">Import a copy</button
+        ><input type="file" id="upload" accept=".json" hidden /><button
+          id="helper"
+          aria-pressed="false"
+        >
+          Show STB Helper
+        </button>
+      </div>
+      <p role="status" id="message"></p>
+      <aside id="guide" hidden></aside>
+      <div id="view"></div>
+      <footer>
+        Owner entry only · No automatic records, purchases or work orders.
+        Changes persist after you use the save buttons.
+      </footer>
+    </main>
+    <script type="module" src="04-home/app.mjs"></script>
+  </body>
+</html>
