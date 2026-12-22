@@ -42,3 +42,4 @@ These codes are the campaign authority. Additional codes may be added only by ex
 - Full definitions: [DEFINITIONS.md](DEFINITIONS.md)
 - User-1 narrative: [../NARRATIVE.md](../NARRATIVE.md)
 - Store One narrative: https://github.com/GeorgePlattDemo/store-one/blob/temp-a1-readme/NARRATIVE.md
+- Local skills library (trade guidance for fenced helper only): [../skills/README.md](../skills/README.md)
