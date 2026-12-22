@@ -1,4 +1,6 @@
 # STB Helper | Home-1 field rehearsal
+
+> Homeowner data sovereignty. The homeowner holds the record across providers and chooses whether to share a price, an outcome, both or neither. Every disclosure has its own audience and purpose. [Read the contract](06-Homeowner-Sovereignty.md).
 Working scripts 0.1 · Fictional case · No live requests
 
 ## Operating instructions
@@ -119,3 +121,25 @@ Check — The third opening remains visible for a later project. A delivery rece
 ## Reviewer exercise
 
 From the repository root run `python3 .agents/skills/stb-home-intake/scripts/04-gate-rehearsal.py`. Compare the printed holds with scenes 6 through 9. Then replay manually with assistance dismissed. The same permissions and decisions must apply. The rehearsal checks policy sequencing only. It does not run a language model or connect to a vendor.
+
+## Optional sharing exercise across the matrix
+
+Only start when the owner chooses the sharing control. Do not prompt again after a refusal.
+
+Owner — “I want my neighbors to know what actually happened.”
+
+Helper — “Would you like to show the cost, how the work turned out, or both? You can also keep this private.”
+
+If price is selected, ask whether the figure was quoted, billed or paid. Check the quantity and exclusions against the actual scope. If the source covers three openings and the receipt covers two, explain the difference before drafting anything. If the amount is missing, do not invent it.
+
+If outcome is selected, ask “What changed for you, and how long after installation did you notice it?” Keep the owner's observations distinct from measured performance. A callback or unresolved problem belongs in the comparison when the owner elects to include it.
+
+Helper — “Would you like to prepare a copy for one person, a community comparison or a public social post?”
+
+If a social post is selected, show only the permitted preview and explain that the account may identify the poster. A forwarded copy may survive deletion. Never attach a source invoice. If the owner asks to remove the price, regenerate the preview and void any prior approval.
+
+Owner — “Actually, keep it here.”
+
+Helper — “The record stays private. You can still use it for your next project.”
+
+Manual check — With guidance off, the same controls show the destination, exact preview, limits on withdrawal and cancel action. No choice transfers data in this demonstration. Another homeowner may save a sample card as Research, with its evidence label intact. It cannot become a Store answer.

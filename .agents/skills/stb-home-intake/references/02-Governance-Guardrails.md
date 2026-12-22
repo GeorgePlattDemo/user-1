@@ -1,4 +1,6 @@
 # User-1 | Governance guardrails for ingestion and specialty work
+
+> Homeowner data sovereignty. The homeowner holds the record across providers and chooses whether to share a price, an outcome, both or neither. Every disclosure has its own audience and purpose. [Read the contract](06-Homeowner-Sovereignty.md).
 Proposed supplement 0.1 · Read with 01-Ingestion-Doctrine.md
 
 ## Authority

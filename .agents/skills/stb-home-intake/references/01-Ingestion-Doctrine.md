@@ -1,4 +1,6 @@
 # User-1 | Ingestion and the homeowner record
+
+> Homeowner data sovereignty. The homeowner holds the record across providers and chooses whether to share a price, an outcome, both or neither. Every disclosure has its own audience and purpose. [Read the contract](06-Homeowner-Sovereignty.md).
 Working proposal 0.1 · Windows pilot · For review before adoption
 
 ## 1. Purpose and limits

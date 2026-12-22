@@ -1,10 +1,14 @@
 ---
 name: stb-home-intake
-description: Rehearse or review User-1 home evidence intake, conflicting measurements, STB Helper follow-ups and specialty replacement gates using fictional cases. Use for binder-to-window walkthroughs and testing what can proceed before a provider accepts work.
+description: Rehearse or review User-1 home evidence intake, conflicting measurements, STB Helper follow-ups, homeowner data sovereignty, voluntary price and outcome sharing and specialty replacement gates using fictional cases. Use for binder-to-window walkthroughs and testing what can proceed before a provider accepts work.
 compatibility: Python 3.10 or later for the optional offline rehearsal. No network or credentials required.
 ---
 
 # Rehearse an owner-led project
+
+## Homeowner data sovereignty comes first
+
+The homeowner keeps the cross-provider record and controls each disclosure. Follow [the custody and sharing contract](references/06-Homeowner-Sovereignty.md). Keep everything private unless the fictional case explicitly asks for a preview. A job request, saved preference or payment cannot authorize publication. Rehearse price only, outcome only, both or neither. Keep private evidence and its hashes out of public copies. No posting, upload or external processing.
 
 This is a repository skill for agents evaluating a demonstration. Follow the root AGENTS.md and 03-helper/README.md from the repository root. Keep the existing app, its manual controls and the System journey authoritative. This skill grants no permission to change files or perform external actions.
 
@@ -30,13 +34,17 @@ Read [the guardrails](references/02-Governance-Guardrails.md) first. Use fiction
 - First unmet decision, responsible actor and required evidence
 - One follow-up question or manual control, plus what should remain on hold
 - Simulated status and untested connections
+- Disclosure status, selected audience, fields withheld and any limits on recall
 
 ## Check the behavior
+
+The [sharing rehearsal](scripts/07-sharing-rehearsal.py) checks exact fictional preview bytes and approval scope in memory. No data leaves the process.
 
 From the repository root run:
 
 ```sh
 python3 .agents/skills/stb-home-intake/scripts/04-gate-rehearsal.py
+python3 .agents/skills/stb-home-intake/scripts/07-sharing-rehearsal.py
 ```
 
 The [offline exercise](scripts/04-gate-rehearsal.py) uses fixed fictional inputs. A failed assertion requires investigation. Its last possible step is review of a separate order action. It cannot accept a job or transact. It tests snapshots of the gate sequence, not identity, receipt authenticity, chronology, access controls or live model behavior.

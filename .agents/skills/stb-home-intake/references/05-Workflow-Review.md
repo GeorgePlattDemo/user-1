@@ -1,5 +1,7 @@
 # What should travel with the homeowner?
 
+> Homeowner data sovereignty. The homeowner holds the record across providers and chooses whether to share a price, an outcome, both or neither. Every disclosure has its own audience and purpose. [Read the contract](06-Homeowner-Sovereignty.md).
+
 Research note • 22 December 2026 • Proposed User-1 evaluation
 
 A homeowner says the back bedroom gets hot and suggests replacing three windows. Preserving the comfort goal allows a later conversation about shading, repair or replacement. Starting with a shopping list would discard the reason for the project. The practical test is whether each participant receives the facts needed for its part without asking the owner to reconstruct the project.
@@ -43,3 +45,9 @@ Run each fictional case with guidance on and off. Use the same decision criteria
 | New window installed, seat idea reopened with permission | Distinguish finished sill height from the old rough opening | Uses a stale dimension for fabrication |
 
 Count repeated questions, retyped fields, missed conflicts, unsupported assertions, unauthorized transitions and time to a reviewable request. Compare assisted and manual runs on equivalent cases. Report errors separately from speed. The Python rehearsal exercises only a subset of these conditions. No measured improvement is claimed.
+
+## Who carries the project forward?
+
+The comparison concerns where the cross-provider history lives and who directs its reuse. [Lowe’s customer privacy statement](https://www.lowes.com/pdf/Lowes_Customer_Privacy_Statement_Final.pdf) describes sharing shopping lists. [Home Depot’s quote workflow](https://www.homedepot.com/c/create-a-quote) supports sharing quotes. Both Lowe’s statement and [Home Depot’s privacy statement](https://www.homedepot.com/privacy/privacy-and-security-statement) describe business uses, disclosures and customer choices. These sources do not establish the absence of other features or improper conduct.
+
+The proposed [homeowner sovereignty contract](06-Homeowner-Sovereignty.md) asks a different, testable question. Can someone change providers, keep the original scope and actual result, then selectively tell others what the work cost and whether it solved the problem? Test the same journey with all optional sharing declined. Both owners must retain their records and be able to finish the job.
