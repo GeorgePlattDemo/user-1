@@ -18,7 +18,8 @@ import {
 } from "./model.mjs";
 const $ = (id) => document.getElementById(id),
   view = $("view"),
-  key = "stb.home1.v1",
+  example = new URLSearchParams(location.search).get("example") === "1",
+  key = example ? "stb.sample.home1" : "stb.home1.v1",
   now = () => new Date().toISOString();
 const esc = (x) =>
   String(x)
@@ -45,6 +46,10 @@ let record = blank(),
 try {
   saved = localStorage.getItem(key);
   if (saved) record = upgrade(JSON.parse(saved));
+  else if (example) {
+    location.replace("04-home/example.html");
+    blocked = true;
+  }
 } catch {
   blocked = true;
   tell(
@@ -341,7 +346,16 @@ function matrix() {
   }
   const lines = record.projects
     .map((p, id) => {
-      if (!p.active) return "";
+      if (!p.active)
+        return example
+          ? "<tr><td><strong>" +
+              esc(p.name) +
+              "</strong><br><small>" +
+              esc(p.type) +
+              ' · Candidate</small></td><td><button data-toggle="' +
+              id +
+              '">Activate</button></td><td>—</td><td>—</td><td>—</td><td>—</td></tr>'
+          : "";
       const wood = library.includes(p.type);
       return (
         "<tr><td><strong>" +
@@ -403,7 +417,22 @@ function matrix() {
     record.activity.filter((e) => e.stage === 1).length +
     " design notes</p>" +
     '<p>Open any cell to read or add owner notes. Counts show recorded entries only. They never indicate approval, payment or completion.</p><div class="scroll"><table><thead><tr><th>Project / trade</th>' +
-    stages.map(([name]) => '<th scope="col">' + name + "</th>").join("") +
+    stages
+      .map(
+        ([name], j) =>
+          '<th scope="col">' +
+          name +
+          "<br><small>" +
+          [
+            "What do I know?",
+            "What must fit?",
+            "Who can supply it?",
+            "What do I agree to?",
+            "What was delivered?",
+          ][j] +
+          "</small></th>",
+      )
+      .join("") +
     "</tr></thead><tbody>" +
     lines +
     "</tbody></table></div>" +
@@ -522,6 +551,14 @@ function catalogue() {
 }
 function render(section) {
   if (!blocked) tell("");
+  if (example) {
+    $("sample").innerHTML =
+      '<a class="action" href="04-home/example.html">← Full example intake</a> <a href="index.html">Leave example</a>';
+    document.querySelector(".tag").textContent =
+      "USER-1 · FICTIONAL EXAMPLE · 128 ALCOVE LN, GREENSBORO, NC 27405";
+    $("import").hidden = true;
+    $("export").textContent = "Export example";
+  }
   $("title").textContent = {
     home: "Build your home record",
     table: "My projects",
@@ -643,12 +680,13 @@ $("export").onclick = () => {
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(record, null, 2)], { type: "application/json" }),
   );
-  a.download = "Home-1.json";
+  a.download = example ? "Home-1-example.json" : "Home-1.json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("import").onclick = () => $("upload").click();
 $("upload").onchange = async () => {
+  if (example) return;
   const file = $("upload").files[0];
   if (!file) return;
   try {
@@ -672,4 +710,6 @@ $("upload").onchange = async () => {
   }
   $("upload").value = "";
 };
-render();
+if (example && location.hash !== "#new") page = "table";
+render(example && location.hash === "#new" ? 5 : undefined);
+if (example && location.hash === "#new") $("name").focus();

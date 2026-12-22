@@ -1,0 +1,318 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>User-1 · Home-1 example intake</title><link rel="stylesheet" href="example.css"></head><body>
+<div class="ribbon"><strong>Home-1 · Fictional example</strong> <span>Simulated records, reports and funding. No sharing or live connections. Use fictional entries only.</span><a href="../index.html">Leave example</a><button id="help">Show STB Helper</button><span id="feedback" role="status">Choices saved locally in a separate example.</span></div>
+<div id="intake-overlay">
+<div class="wrap">
+
+  <div class="mast">
+    <div class="title"><div class="logo">S</div><div><h1>Build the Baseline Home Record</h1><div class="subtitle">Enterprise Baseline Intake Specification</div></div></div>
+    <div class="specrows">
+      <div><span class="k">System Domain</span> <b>Homeowner-Controlled Twin Matrix</b> · Anchor Vertical: Scan-to-Build <span class="patent-inline">U.S. 9,720,401 · 10,768,609</span></div>
+      <div><span class="k">Baseline Instance</span> <b>User-1</b> — 128 Alcove Ln, Greensboro, NC 27405</div>
+      <div><span class="k">Data Architecture</span> Progressive Baseline Assembly — Public Records / Existing Documents / Authorized Tools / Owner Input</div>
+    </div>
+  </div>
+
+  <div class="owner">
+    <span class="home">⌂</span><span class="name">User-1</span>
+    <span class="addr">128 Alcove Ln, Greensboro, NC 27405</span>
+    <span class="stat" id="eventStat">record created · 0 projects · 4 candidates · building baseline</span>
+  </div>
+
+  <p class="lede">A home twin does not start empty, and it does not have to be complete before it becomes useful. This intake assembles the baseline from four places: public records, documents the owner already holds, reports and tools the owner authorizes, and the facts and decisions only the owner can provide. Each item enters with its source, date, and status intact — so the record can distinguish verified fact, dated evidence, estimate, conflict, and unknown instead of flattening them together.</p>
+
+  <p class="pull">That baseline is what makes the rest possible. It gives every future project a common starting point; surfaces project candidates without turning them into diagnoses; identifies what still needs to be measured, decided, or professionally reviewed; and preserves the evidence later needed for comparable quotes, funding, rebates, claims, warranties, maintenance, and resale. Much of that information already exists — but today it sits scattered across agency records, contractor portals, email attachments, closing folders, and filing cabinets. The intake doesn't invent new facts. It gives each existing source a governed path into one owner-held record, so the same house isn't reconstructed from scratch every time a project begins.</p>
+
+  <div class="firewalls">
+    <div class="fw-head">Owner-held has to mean something — so several rules are fixed in the architecture, not promised in the footnotes:</div>
+    <ul>
+      <li><b>You hold the record.</b> Yours to read, export, and carry elsewhere in a portable form that stays useful after you leave. Ownership includes exit.</li>
+      <li><b>No routine third-party access.</b> A lender, vendor, or outside platform receives information only through an explicit, owner-authorized route, and only for the stated purpose.</li>
+      <li><b>Pooled sharing is threshold-gated.</b> Shared evidence is aggregated and de-identified above a defined minimum cohort. When a local sample is too thin to reduce re-identification risk, it isn't released.</li>
+      <li><b>Missing remains unknown.</b> Within the platform, an unfinished field is recorded as unknown — not converted into an adverse inference.</li>
+    </ul>
+  </div>
+
+  <div class="gobar">
+    <div class="gotxt"><b>This is the prequel.</b> It shows how the record is built — before any project moves. Already seen it? Skip ahead to the record in operation.</div>
+    <a class="gobtn" href="#" data-open="table">Open the project matrix →</a>
+  </div>
+
+  <div class="legend">
+    <div class="li"><span class="dot auto"></span>Auto-filled <span class="desc">— public information pulled into your record</span></div>
+    <div class="li"><span class="dot connect"></span>Connectable <span class="desc">— pull from a trade tool you can buy</span></div>
+    <div class="li"><span class="dot you"></span>You add this <span class="desc">— only you decide and authorize its use</span></div>
+  </div>
+
+  <div class="progress">
+    <div class="bar"><i class="a" style="width:46%"></i><i class="c" style="width:22%"></i><i class="y" style="width:32%"></i></div>
+    <span class="pct" id="pct">Illustrative baseline coverage · 46% auto-filled · 22% connectable · 32% owner-entered</span>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="n">01</span><h2>Property &amp; ownership</h2><span class="src">source: county assessor &amp; deed records</span></div>
+    <p class="sec-note">Illustrated here with sample data for this address — the public skeleton every home already has, normally scattered across agencies instead of one record you own.</p>
+    <div class="grid">
+      <div class="field auto"><div class="label">Parcel ID</div><div class="val">7868-43-2291</div><span class="tag auto"><span class="d"></span>Guilford County · example</span></div>
+      <div class="field auto"><div class="label">Year built</div><div class="val">1974</div><span class="tag auto"><span class="d"></span>assessor · 04/2026</span></div>
+      <div class="field auto"><div class="label">Heated area</div><div class="val">1,860 sq ft</div><span class="tag auto"><span class="d"></span>assessor · 04/2026</span></div>
+      <div class="field auto"><div class="label">Lot size</div><div class="val">0.31 acres</div><span class="tag auto"><span class="d"></span>assessor · 04/2026</span></div>
+      <div class="field auto"><div class="label">Beds / baths</div><div class="val">3 / 2</div><span class="tag auto"><span class="d"></span>assessor · 04/2026</span></div>
+      <div class="field auto"><div class="label">Last sale</div><div class="val">$284,000 · Jun 2021</div><span class="tag auto"><span class="d"></span>deed of record</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">02</span><h2>Permit &amp; disclosure history</h2><span class="src">source: city permits · seller disclosure</span></div>
+    <p class="sec-note">What's been done to the house on the public record — and the gaps where it hasn't. An empty field here is a known unknown, not a blank.</p>
+    <div class="grid">
+      <div class="field auto"><div class="label">Roof permit</div><div class="val">Re-shingle · 2016</div><span class="tag auto"><span class="d"></span>Greensboro permits</span></div>
+      <div class="field auto"><div class="label">HVAC permit</div><div class="val">Replaced · 2019</div><span class="tag auto"><span class="d"></span>Greensboro permits</span></div>
+      <div class="field auto"><div class="label">Pre-1978 lead status</div><div class="val">Built 1974 — verify status</div><span class="tag auto"><span class="d"></span>derived from year built</span></div>
+      <div class="field you"><div class="label">Known issues you'd flag</div><input type="text" placeholder="e.g. drafty NE windows, settling crack…"><span class="tag you"><span class="d"></span>only you know this</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">03</span><h2>Building envelope &amp; measurements</h2><span class="src">source: trade-tool portals you authorize</span></div>    <p class="sec-note">The data contractors normally order from a vendor and keep for themselves. Homeowner-purchased or homeowner-authorized reports can enter the record before a project is routed to a vendor — so the measurement is in your hands first.</p>
+    <div class="portals">
+      <div class="portal"><div class="pname">EagleView</div><div class="pwhat">Aerial roof &amp; facade report — pitch, squares, line-length takeoffs. Tiered reports sold direct to homeowners.</div><div class="row"><button class="btn-connect" data-report="roof">＋ Try sample report</button><span class="price">example ~$75</span></div></div>
+      <div class="portal"><div class="pname">Hover</div><div class="pwhat">3D model from phone photos — exterior dimensions, window &amp; door openings, material takeoffs.</div><div class="row"><button class="btn-connect" data-report="facade">＋ Try sample report</button><span class="price">app capture</span></div></div>
+      <div class="portal"><div class="pname">Scan-to-Build capture</div><div class="pwhat">Patented interior capture — room geometry for custom millwork &amp; built-ins. The anchor vertical.</div><div class="row"><button class="btn-connect" data-report="interior">＋ Try sample capture</button><span class="price">in-platform</span></div></div>
+    </div>
+    <div class="grid" style="margin-top:10px;">
+      <div class="field connect" id="f-roof"><div class="label">Roof area</div><div class="val empty">awaiting EagleView link</div><span class="tag connect"><span class="d"></span>connectable</span></div>
+      <div class="field connect" id="f-facade"><div class="label">Window openings</div><div class="val empty">awaiting Hover link</div><span class="tag connect"><span class="d"></span>connectable</span></div>
+      <div class="field connect" id="f-interior"><div class="label">Alcove geometry</div><div class="val empty">awaiting capture</div><span class="tag connect"><span class="d"></span>connectable</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">04</span><h2>How it gets paid for</h2><span class="src">source: you choose the rail</span></div>
+    <p class="sec-note">A project can be researched, captured, configured, and quoted before a funding rail is chosen. It doesn't move into purchase or fulfillment until an authorized rail is attached to the governed scope. The record carries three rails — from simplest to most novel. You pick per project; the choice stays in your record.</p>
+    <div class="money-track">
+      <div class="mcard">
+        <div class="mtier">Rail 1 · you fund it</div><h3>Self-pay &amp; escrow</h3>
+        <p>Savings or cash, held in project escrow and released only when fulfillment closes. No interest, no lender — just funds parked against a defined scope until the work is verified done.</p>
+        <div class="mmeta">funds held · released on outcome</div>
+      </div>
+      <div class="mcard">
+        <div class="mtier">Rail 2 · familiar credit</div><h3>Cards, HELOC &amp; equity</h3>
+        <p>The rails you already know — credit cards, home-equity lines, equity loans. The record links the account and attaches the draw to a specific project, so borrowed money is tied to a scope, not a vague balance.</p>
+        <div class="mmeta">linked account · scope-tagged draw</div>
+      </div>
+      <div class="mcard feature">
+        <span class="badge">New class</span><div class="mtier">Rail 3 · the innovation</div><h3>Packet-backed financing</h3>
+        <p>A governed work packet — fixed scope, comparable price, escrowed funds, recorded outcome — is a <b>more bounded, potentially underwritable project unit</b>. That structure is decision-grade project information. It could support a project-specific lending class informed by the governed scope as well as the borrower.</p>
+        <div class="mmeta">forward-looking · enabled by the architecture</div>
+      </div>
+    </div>
+    <div class="escrow-strip">
+      <span>↳</span>
+      <div><b>Why Rail 3 is different:</b> a lender normally sees "homeowner wants $8k for windows — trust us." The twin hands them a bounded packet with a verified scope, a comparable market price, and escrow that closes on a recorded outcome. <b>It reduces some of the project uncertainty a lender would otherwise have to price.</b></div>
+    </div>
+
+    <div class="chutes-head">One packet, many money chutes</div>
+    <p class="chutes-sub">Financing is the first door the packet opens, not the only one. Every money source is really a documentation regime — each wants different proof of the same project. Because the record already holds those facts, structured and dated, it can emit a tailored proof packet for each chute on demand. One record, assembled once; many exports.</p>
+    <div class="chutes">
+      <div class="packet-core">
+        <div class="pc-title">Governed work packet</div>
+        <div class="pc-sub">the same facts, formatted to whoever's asking</div>
+        <div class="pc-facts">
+          <span>· fixed scope</span>
+          <span>· comparable price</span>
+          <span>· dated before-state</span>
+          <span>· product IDs &amp; specs</span>
+          <span>· escrow + recorded outcome</span>
+        </div>
+      </div>
+      <div class="chute-list">
+        <div class="chute">
+          <div class="arrow">→</div>
+          <div>
+            <h4>Lender <span class="need">· needs verified scope + underwriting logic</span></h4>
+            <p>A bounded, escrow-backed project unit, evaluated on the governed scope as well as the borrower. Better project documentation may support more informed underwriting; eligibility and terms remain the lender's decision.</p>
+            <span class="emits">emits: scope · price comparables · escrow terms</span>
+          </div>
+        </div>
+        <div class="chute">
+          <div class="arrow">→</div>
+          <div>
+            <h4>Incentive / rebate <span class="need">· needs proof the spec was met</span></h4>
+            <p>ENERGY STAR, utility rebates, and efficiency tax credits often depend on documented proof that the installed product hit a defined threshold — the right U-factor for the climate zone, a qualifying rating, a certified product ID. The packet sets that criterion as a gate up front and records the installed product against it, so the evidence path is built in rather than reconstructed at tax time.</p>
+            <span class="emits">emits: qualifying spec · installed product ID · pass/fail gate</span>
+          </div>
+        </div>
+        <div class="chute">
+          <div class="arrow">→</div>
+          <div>
+            <h4>Claim / subsidy <span class="need">· needs prior condition, cause &amp; restoration</span></h4>
+            <p>An insurance claim or disaster grant turns on documentation that's usually scrambled together after the fact: what the condition was before, what caused the loss, and that the repair restored it to standard. The append-only record already holds the dated before-state and the scoped repair — so the hardest proof to assemble is the proof the twin was keeping all along.</p>
+            <span class="emits">emits: dated prior state · cause · restoration record</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="sec-note" style="margin-top:14px;">The record produces better-documented requests — it doesn't determine approvals, rates, eligibility, or coverage. Incentive, lending, insurance, and subsidy decisions rest with those programs and their own rules. What the architecture changes is the quality and portability of the proof the homeowner can hand them.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">05</span><h2>What you share, and with whom</h2><span class="src">source: your permissions, your channels</span></div>
+    <p class="sec-note">When a project closes, its outcome can stay private or feed a shared record — on your terms. This isn't a social feed; it's a self-selected linkage to the outside world. You set the permissions, you pick the channels.</p>
+    <div class="tiers">
+      <div class="tier"><div class="tnum">Tier 1</div><h3>Friends &amp; family</h3><p>Private, opted-in shares from known contacts — specific notes on scope, crew performance, and how it held up after a winter or two.</p></div>
+      <div class="tier"><div class="tnum">Tier 2</div><h3>Geographic proximity</h3><p>De-identified, threshold-gated outcomes from similar homes within a radius — patterns tied to local crew practices, housing age, and regional product performance.</p></div>
+      <div class="tier"><div class="tnum">Tier 3</div><h3>Broader pattern</h3><p>Larger trends across product classes, crew models, and installation methods when local data is thin.</p></div>
+    </div>
+    <div class="perms">
+      <button type="button" class="perm" aria-pressed="false"><span class="sw"></span>Share scope &amp; price</button>
+      <button type="button" class="perm" aria-pressed="false"><span class="sw"></span>Share crew &amp; performance</button>
+      <button type="button" class="perm" aria-pressed="false"><span class="sw"></span>Link a known contact</button>
+      <button type="button" class="perm" aria-pressed="false"><span class="sw"></span>Contribute to neighborhood pool</button>
+    </div>
+    <p class="rule"><b>Design rules:</b> sharing is opt-in and revocable, the homeowner controls what is shared, vendors get no unrestricted access, and bad outcomes are not suppressed. Contributions attach to specific scope decisions and time horizons — not emotional reactions at the point of sale.</p>
+    <div class="contrast">This supplements review sites rather than replacing them. Angi, Yelp, and Trustpilot organize reputation around the <em>provider's profile</em> — and the signal is still shaped by who pays for placement and which reviews a provider solicits. <b>There, the rating flows outward from the seller. Here, the record flows inward to you, then outward only by your consent.</b></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="n">06</span><h2>Your intent &amp; project candidates</h2><span class="src">source: you — the part no record can guess</span></div>
+    <p class="sec-note">Everything above is the house and the means. This is what you might want to do with it — the seed of every work packet, and the one thing a vendor's funnel is built to define <em>for</em> you. At baseline these are candidates: things the record noticed or you flagged, none committed, none routed yet. Here, you define them first.</p>
+    <div class="grid" style="margin-bottom:16px;">
+      <div class="field you"><div class="label">What you want to change</div><input type="text" placeholder="Replace rotting dining + bedroom windows…"><span class="tag you"><span class="d"></span>intent statement</span></div>
+      <div class="field you"><div class="label">Why it matters to you</div><input type="text" placeholder="Drafts, water on the subfloor before winter…"><span class="tag you"><span class="d"></span>decision rationale</span></div>
+      <div class="field you"><div class="label">Budget ceiling</div><input type="text" placeholder="$ optional — local example only"><span class="tag you"><span class="d"></span>in full export</span></div>
+    </div>
+    <p class="sec-note">Each candidate carries what's already known, leaves the decisions you haven't made as open picks, and links to the relevant reference. Empty cells are the point — a blank is an unmade choice, not missing work. Nothing here has been funded, routed, or built; that begins on the working record.</p>
+    <div class="reg">
+
+      <!-- Project 1 -->
+      <div class="proj">
+        <div class="proj-top">
+          <span class="pname">Alcove built-in</span>
+          <span class="vert">Woodwork · anchor vertical</span>
+          <span class="right">
+            <span class="stage idea">Candidate</span>
+            <a class="simlink" href="#" data-topic><span class="sim">sim</span> joinery &amp; wood-movement notes →</a>
+          </span>
+        </div>
+        <div class="proj-body">
+          <div class="cell"><div class="clabel">Capture</div><div class="cval blank">awaiting Scan-to-Build</div></div>
+          <div class="cell"><div class="clabel">Funding rail — your pick</div>
+            <select class="pick"><option>choose…</option><option>Self-pay · escrow</option><option>HELOC / equity</option><option>Packet-backed (explore)</option></select></div>
+          <div class="cell"><div class="clabel">Finish — your pick</div>
+            <select class="pick"><option>choose…</option><option>Clear hardwax oil</option><option>Painted poplar</option><option>Stained oak</option></select></div>
+          <div class="cell"><div class="clabel">Rough idea</div><div class="cval blank">est. after capture</div></div>
+        </div>
+        <div class="finding"><span class="flag">⚑ flag</span><div>Radiator pipe runs through the lower-left back corner of the alcove — confirm clearance before any cut. <em>Question for a pro, not a verdict.</em></div></div>
+        <div class="why"><b>Why this candidate:</b> owner-entered intent — User-1 named the alcove as the thing she wants to change.</div>
+      </div>
+
+      <!-- Project 2 -->
+      <div class="proj">
+        <div class="proj-top">
+          <span class="pname">Window &amp; thermal-shell upgrade</span>
+          <span class="vert">Fenestration · dining + master</span>
+          <span class="right">
+            <span class="stage idea">Candidate</span>
+            <a class="simlink" href="#" data-topic><span class="sim">sim</span> U-factor &amp; zone-4 spec →</a>
+          </span>
+        </div>
+        <div class="proj-body">
+          <div class="cell"><div class="clabel">Openings</div><div class="cval blank">awaiting Hover capture</div></div>
+          <div class="cell"><div class="clabel">Method — your pick</div>
+            <select class="pick"><option>choose…</option><option>Insert / pocket replacement</option><option>Full-frame tear-out</option></select></div>
+          <div class="cell"><div class="clabel">Frame — your pick</div>
+            <select class="pick"><option>choose…</option><option>Vinyl</option><option>Fibrex / composite</option><option>Wood-clad</option></select></div>
+          <div class="cell"><div class="clabel">Funding rail — your pick</div>
+            <select class="pick"><option>choose…</option><option>Self-pay · escrow</option><option>HELOC / equity</option><option>Packet-backed (explore)</option></select></div>
+          <div class="cell"><div class="clabel">Qualifies for credit?</div><div class="cval blank">set U-factor gate first</div></div>
+          <div class="cell"><div class="clabel">Rough idea</div><div class="cval blank">est. after quotes</div></div>
+        </div>
+        <div class="finding"><span class="flag">⚑ flag</span><div>Pre-1978 build — confirm lead status and applicable precautions with a qualified professional before finalizing scope.</div></div>
+        <div class="why"><b>Why this candidate:</b> owner concern (drafts, water on the subfloor) corroborated by the pre-1978 build date.</div>
+      </div>
+
+      <!-- Project 3 -->
+      <div class="proj">
+        <div class="proj-top">
+          <span class="pname">Rear deck ledger remediation</span>
+          <span class="vert">Decks &amp; structural platforms</span>
+          <span class="right">
+            <span class="stage idea">Candidate</span>
+            <a class="simlink" href="#" data-topic><span class="sim">sim</span> ledger-tie &amp; flashing reference →</a>
+          </span>
+        </div>
+        <div class="proj-body">
+          <div class="cell"><div class="clabel">Permit on record</div><div class="cval">None since 1974</div></div>
+          <div class="cell"><div class="clabel">Span / joists</div><div class="cval blank">awaiting capture</div></div>
+          <div class="cell"><div class="clabel">Approach — your pick</div>
+            <select class="pick"><option>choose…</option><option>Repair ledger in place</option><option>Rebuild as free-standing</option><option>Full deck replacement</option></select></div>
+          <div class="cell"><div class="clabel">Funding rail</div><div class="cval blank">undecided</div></div>
+        </div>
+        <div class="finding"><span class="flag">⚑ flag</span><div>Existing ledger appears to rely on aging lag screws with no through-bolt tension ties, and flashing looks absent — a known failure mode. Needs a licensed structural eye before any load is added. <em>Flagged question, not a conclusion.</em></div></div>
+        <div class="why"><b>Why this candidate:</b> surfaced from the permit gap — no deck permit on record since 1974.</div>
+      </div>
+
+      <!-- Project 4 -->
+      <div class="proj">
+        <div class="proj-top">
+          <span class="pname">Permeable paver patio</span>
+          <span class="vert">Hardscape</span>
+          <span class="right">
+            <span class="stage idea">Candidate</span>
+            <a class="simlink" href="#" data-topic><span class="sim">sim</span> watershed &amp; easement rules →</a>
+          </span>
+        </div>
+        <div class="proj-body">
+          <div class="cell"><div class="clabel">Impervious limit</div><div class="cval">30% cap · 18% used</div></div>
+          <div class="cell"><div class="clabel">Easement</div><div class="cval">10-ft drainage setback, N. line</div></div>
+          <div class="cell"><div class="clabel">Size — your pick</div>
+            <select class="pick"><option>choose…</option><option>≈ 14 × 20 ft</option><option>≈ 12 × 16 ft</option><option>not sized yet</option></select></div>
+          <div class="cell"><div class="clabel">Funding rail</div><div class="cval blank">undecided</div></div>
+        </div>
+        <div class="finding"><span class="flag">⚑ flag</span><div>New impervious area must stay under the watershed cap and clear the northern easement — verify the layout against both before design.</div></div>
+        <div class="why"><b>Why this candidate:</b> owner-entered intent, checked against the GIS watershed and easement records on file.</div>
+      </div>
+
+      <!-- add row -->
+      <div class="proj" style="border-style:dashed;">
+        <div class="proj-top">
+          <span class="pname" style="color:var(--muted);"><button class="gobtn" data-open="new">＋ Open another project</button></span>
+          <span class="vert">Choose an existing type or Other</span>
+        </div>
+      </div>
+
+    </div>
+    <p class="sec-note" style="margin-top:14px;">Reference links marked <span class="simlink" style="pointer-events:none;"><span class="sim">sim</span> simulated</span> are placeholders for a demonstration record. Figures are indicative ranges, not quotes. Structural and code notes are <b>flagged questions for a licensed professional</b> — the record organizes what to ask, it does not render engineering verdicts. In a live record every figure carries its source, date, verification status, and amendment history.</p>
+  </section>
+
+  <div class="gobar bottom">
+    <div class="gotxt"><b>That's the baseline.</b> Example property details assembled, authorized-source paths identified, intent captured, owner rules established — and four original ideas to review. Next: watch one go all the way through, on the working record.</div>
+    <a class="gobtn" href="#" data-open="table">Open the project matrix →</a>
+  </div>
+
+  <p class="foot">
+    Demonstration intake — the baseline state, before any project is funded, routed, or built. Architecture: owner-held record · standardized capture · authorized trade-tool reports · homeowner-entered intent · choice of funding rail · consent-gated outcome sharing. Auto-filled fields illustrate county, deed, and permit data; connectable fields draw from homeowner-purchased or homeowner-authorized third-party reports; entered fields are owner-only. Pooled sharing is threshold-gated and de-identified, which reduces but does not eliminate re-identification risk. Packet-backed financing is a forward-looking concept enabled by the architecture, not a live credit product; no rates or terms are offered or implied, and eligibility remains the lender's decision. Third-party tools and platforms named for illustration; no affiliation or endorsement implied.
+  </p>
+
+  <div class="ps">
+    <div class="ps-tag">Specification note</div>
+    <h3>Recommended optimized intake sequence</h3>
+    <p class="ps-intro">This page demonstrates the baseline-record concept; it is deliberately partial. The complete intended intake is a progressive sequence that moves from least effort to greatest commitment — using existing information first, preserving where each fact came from, and deferring decisions until they become relevant. The full sequence is set out below, each step marked by maturity: <span class="shown" style="margin:0;">shown</span> rendered on this page, <span class="part" style="margin:0;">partial</span> illustrated in principle but not as a working choice, and <span class="pend" style="margin:0;">spec</span> defined but not built here.</p>
+    <ol>
+      <li><b>Create and authorize the home record.</b> <span class="det">Address, parcel match, and the authority under which the record is held (owner, co-owner, authorized representative).</span><span class="part">partial</span></li>
+      <li><b>Load the public skeleton.</b> <span class="det">Assessor, deed, permit, and jurisdictional records pulled on address entry.</span><span class="shown">shown</span></li>
+      <li><b>Import existing documents.</b> <span class="det">Inspection, appraisal, survey, builder plans, warranties, and prior project records — treated as dated evidence, not as current fact.</span><span class="pend">spec</span></li>
+      <li><b>Connect the measurements a project requires.</b> <span class="det">Exterior report, interior capture, room scan, or equipment portal — homeowner-purchased or authorized.</span><span class="shown">shown</span></li>
+      <li><b>Review evidence quality.</b> <span class="det">Reconcile values as verified, reported, estimated, stale, conflicting, or unknown; retain conflicts rather than resolving them silently.</span><span class="pend">spec</span></li>
+      <li><b>Establish owner rules.</b> <span class="det">Export, external-access posture, and a default-private sharing position, set before any outcome exists.</span><span class="part">partial</span></li>
+      <li><b>Capture intent and generate candidates.</b> <span class="det">Owner objectives, together with items the evidence surfaces for review, each carrying its provenance.</span><span class="shown">shown</span></li>
+      <li><b>Activate one candidate.</b> <span class="det">Define required capture, professional-review class, applicable proof purposes, and funding rail at the point of promotion.</span><span class="pend">spec</span></li>
+      <li><b>Confirm the baseline.</b> <span class="det">Summarize known facts, unknowns, retained conflicts, imported documents, candidates, and permissions before events are written.</span><span class="pend">spec</span></li>
+      <li><b>Enter the operational matrix.</b> <span class="det">Open the new record at its honest stage, then choose a project to activate.</span><span class="shown">shown</span></li>
+    </ol>
+  </div>
+
+</div>
+
+</div><!-- /intake-overlay -->
+<script type="module" src="example.mjs"></script></body></html>

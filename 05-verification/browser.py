@@ -97,6 +97,49 @@ with sync_playwright() as pw:
     for selector in ['#table','#lib','#home']:
         click(selector)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    original = page.evaluate("localStorage.getItem('stb.home1.v1')")
+    click('#sample a')
+    page.wait_for_selector('#help')
+    assert page.locator('.sec-head').count()==6
+    assert page.locator('.pick').count()==7
+    assert page.locator('.perm.on').count()==0
+    assert '7868-43-2291' in page.inner_text('body')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    click('#help')
+    assert page.locator('.advice:visible').count()==6
+    for item in ['roof','facade','interior']:
+        click(f'[data-report="{item}"]')
+    assert '67%' in page.inner_text('#pct')
+    page.locator('.field input').nth(1).fill('Replace openings')
+    page.locator('.pick').nth(2).select_option(index=2)
+    page.locator('.perm').first.click()
+    page.locator('[data-open="table"]').last.click()
+    page.wait_for_selector('table')
+    assert page.locator('tbody tr').count()==4
+    assert page.locator('table .grid-cell').count()==0
+    click('table [data-toggle="1"]')
+    assert page.locator('table .grid-cell').count()==5
+    click('table [data-stage="0"]')
+    fill('#entry','Compare frames')
+    click('#append')
+    click('#sample a')
+    page.wait_for_selector('#help')
+    assert page.locator('.pick').nth(2).input_value()=='Full-frame tear-out'
+    assert page.locator('.perm.on').count()==1
+    assert page.locator('.field input').nth(1).input_value()=='Replace openings'
+    page.locator('[data-open="table"]').first.click()
+    page.wait_for_selector('table')
+    assert 'Compare frames' in page.inner_text('.archive')
+    assert 'Full-frame tear-out' in page.inner_text('main')
+    with page.expect_download() as demo:
+        click('#export')
+    example=json.loads(demo.value.path().read_text())
+    assert len(example['projects'])==4 and len(example['activity'])==1
+    assert any(f['key']=='Roof area and pitch' and f['status']=='Estimated' for f in example['facts'])
+    assert page.evaluate("localStorage.getItem('stb.home1.v1')")==original
+    page.goto(origin)
+    click('#table')
+    assert 'Verify sill' in page.inner_text('table')
     assert not external and not errors, (external,errors)
     browser.close()
 server.shutdown()

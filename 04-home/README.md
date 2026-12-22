@@ -8,6 +8,12 @@ python3 -m http.server 8091 --bind 127.0.0.1
 
 Open [Home-1](http://127.0.0.1:8091/) in a separate browser profile. Use fictional records only. The same browser profile, host and port retain the record in local storage. A shared profile exposes it to other users and applications on the same origin. Export JSON before clearing browser storage. Import replaces the record after confirmation. The full export includes private facts, old entries, candidate notes and preferences. Keep it outside the repository.
 
+## Explore the populated Home-1 example
+
+Select Explore the full Home-1 example or [open the intake locally](http://127.0.0.1:8091/04-home/example.html). Its address, parcel number, reports, price illustrations and coverage bar are fictional demonstration details from the original Review intake. Reference prompts show questions. No portal receives information. No sharing is on by default.
+
+Try a report, change the window method and open the matrix. The four candidates occupy rows immediately. Activate a row to use all five cells. Return through Full example intake to change choices. After a project has activity, changing a selection adds a design note so earlier linked quotes can be reviewed. The working table, additional projects and export use only this example record. Leave example returns to the independent workspace. The example has its own browser storage key and does not accept imports. Its intake cards preserve the original illustrative property values even if you record updated evidence in My home. Consult the latest dated entry before reusing any fact.
+
 ## Try a window seat
 
 1. In Envelope & measurements add a reported finished sill height. Include units, room and source date. Review it and enter another height as conflicting.

@@ -6,7 +6,7 @@ The supplied note is preserved byte for byte. Its claims, examples and proposed 
 
 ## How the note changes the workspace
 
-The [original intake and table](https://github.com/GeorgePlattDemo/scan-to-build-review/blob/a6808c434e3b57e4678ac8ab7c36614c8bc7e807/home-twin-app.html) and the supplied intake script inform the field guide. Sample identities, property claims, portal activity and example transactions are excluded. The note in [Review](https://github.com/GeorgePlattDemo/scan-to-build-review/blob/a6808c434e3b57e4678ac8ab7c36614c8bc7e807/index.html) supplies the five household activities.
+The [original intake and table](https://github.com/GeorgePlattDemo/scan-to-build-review/blob/a6808c434e3b57e4678ac8ab7c36614c8bc7e807/home-twin-app.html) and the supplied intake script inform the field guide. The blank record and [separate fictional property](../04-home/example.html) use independent browser storage. Both share the same matrix and neither imports transactions. The note in [Review](https://github.com/GeorgePlattDemo/scan-to-build-review/blob/a6808c434e3b57e4678ac8ab7c36614c8bc7e807/index.html) supplies the five household activities.
 
 | Activity | Owner record | System boundary |
 | --- | --- | --- |

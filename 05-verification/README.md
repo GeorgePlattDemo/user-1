@@ -12,3 +12,5 @@ Use Node 24. The optional browser check requires Python with Playwright and its 
 These checks do not establish account isolation, professional verification, authentic records, live assistant behavior, remote System availability or supplier authorization. No CI rule is installed by this branch.
 
 The checks also pin the complete custody note, exercise v1 conversion, reject invalid design references, open all five activity panels and verify that a stale design warning survives export and restore without appearing in a different project's panel.
+
+The same browser run opens the separate Review-style intake at 390 pixels, exercises three simulated reports, changes an opening method, checks private defaults and six guidance prompts, activates one of four rows, saves a research note and checks the example export. It compares the original local record before and after the example byte for byte.
