@@ -29,3 +29,24 @@ cmp 04-home/window-pilot.json ../store-one/20-runtime/examples/window-pilot.json
 ```
 
 Only the last command needs a sibling Store One checkout with the matching increment. To reproduce the answers, run the Store One generator described in 20-runtime/docs/SPECIALTY-MANUFACTURER.md. The browser checks SHA-256 of the exact local snapshot on localhost or HTTPS. It never computes prices. If the snapshot changes, review it against its Store source before changing the expected digest. A digest confirms a byte match only.
+
+## Local HTTP exercise with Store One
+
+Use both main checkouts. The following two processes have no build-time dependency on each other.
+
+1. In Store One, from 20-runtime run `node system/window-http.mjs` with Node 24.
+2. In User-1 run `python3 -m http.server 8091 --bind 127.0.0.1`.
+3. Open http://127.0.0.1:8091/04-home/example.html and activate Windows in the project table.
+   Open Design or Quote / Shop. Inspect the request preview and send the fictional sample.
+   Try different openings and glass allocations. Only the original three have a simulated field return.
+4. Simulate that return. Review the pair and send again. Check the earlier visit line and
+   the separate W-014 hold. A change of Store basis requires a fresh, explicit request.
+   A failed exchange clears the current price. Restart the exercise for a new baseline.
+
+Only this exact loopback origin enables requests to the Store One consumer on port 8092.
+Other origins retain the offline exercise. No automatic fallback, owner record transfer,
+live model, provider verification, production System route or ordering is enabled.
+The optional Helper gives local guidance. Both paths use the same request and receipt checks.
+
+For automation leave only the Store process running. Run `python3 05-verification/window-http.py`
+from User-1. The test starts its own browser-facing server on port 8091.
