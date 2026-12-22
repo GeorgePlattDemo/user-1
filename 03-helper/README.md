@@ -2,6 +2,8 @@
 
 The current guide uses local prompts selected by the page and intake section. It starts off. No model, background processing, record transmission or agent action runs. [System’s full specification](AI-ASSISTED-INTAKE.md) and [Program’s critical-fit experiment](critical-fit-alcove-agent-evaluation.md) govern the respective source examples.
 
+Local trade guidance for the fenced helper lives in the [skills library](../skills/README.md). It is zero-token by default, loaded only for the relevant section, and produces Interpreted proposals only.
+
 ## Design for additional projects
 
 A future helper request should identify the owner session, project, stage, current revision, purpose and permitted evidence references. A separate permission check must restrict both retrieval and output to that scope. Show the exact data proposed for any external model before consent. A whole-home request must enumerate permitted projects. Never send an entire record by default. Refuse stale, revoked or mismatched access even when an answer is cached.
