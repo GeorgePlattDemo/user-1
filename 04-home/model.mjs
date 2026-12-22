@@ -179,7 +179,8 @@ export const prompts = [
 ];
 export const labels = fields.flatMap((x) => x[2]);
 export const blank = () => ({
-  schema: "user-1/home-1/v1",
+  schema: "user-1/home-1/v2",
+  activity: [],
   facts: [],
   preferences: [],
   projects: [],
@@ -266,5 +267,66 @@ export function check(r) {
         c.active.every((i) => Number.isInteger(i) && i >= 0 && i < c.projects),
     );
   }
+  assert(Array.isArray(r.activity) && r.activity.length <= 5000);
+  const versions = new Map();
+  for (const e of r.activity) {
+    exact(e, ["at", "project", "stage", "note", "ref", "basis"]);
+    assert(
+      time(e.at) &&
+        Number.isInteger(e.project) &&
+        e.project >= 0 &&
+        e.project < r.projects.length,
+    );
+    assert(
+      Number.isInteger(e.stage) && e.stage >= 0 && e.stage < stages.length,
+    );
+    assert(str(e.note) && e.note.trim() && str(e.ref));
+    const count = versions.get(e.project) || 0;
+    if (e.stage === 1) {
+      assert(e.basis === count + 1);
+      versions.set(e.project, count + 1);
+    } else
+      assert(Number.isInteger(e.basis) && e.basis >= 0 && e.basis <= count);
+  }
   return r;
+}
+
+export const stages = [
+  [
+    "Research",
+    "Source or reading reference",
+    "Which information comes from the owner, and what still needs checking?",
+  ],
+  [
+    "Design",
+    "Measurement or evidence reference",
+    "Which requirements changed? Check units, dates and reference surfaces before reusing a dimension.",
+  ],
+  [
+    "Quote / Shop",
+    "Supplier or refusal reference",
+    "Are scope, materials, labor and exclusions comparable? Identify what remains unresolved.",
+  ],
+  [
+    "Purchase",
+    "Decision or terms reference",
+    "Which conditions remain open? Never enter payment credentials. A note cannot place an order.",
+  ],
+  [
+    "Fulfillment",
+    "Delivery, inspection or warranty reference",
+    "Compare delivered work with the agreed scope. Keep defects and follow-up dates visible.",
+  ],
+];
+export function upgrade(record) {
+  if (
+    record?.schema === "user-1/home-1/v1" &&
+    !Object.hasOwn(record, "activity")
+  ) {
+    return check({ ...record, schema: blank().schema, activity: [] });
+  }
+  return check(record);
+}
+export function designs(record, id) {
+  return record.activity.filter((e) => e.project === id && e.stage === 1);
 }

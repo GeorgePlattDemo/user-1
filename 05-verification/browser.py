@@ -46,6 +46,31 @@ with sync_playwright() as pw:
     assert 'Verify sill' in page.inner_text('table')
     assert page.locator('table a').get_attribute('href').endswith('/#projects')
     assert not page.locator('table script').count()
+    assert page.locator('table .grid-cell').count() == 5
+    for stage in range(5):
+        click(f'[data-stage="{stage}"]')
+        assert page.locator('#cell aside').is_visible()
+        click('#dismiss')
+    for stage, note in [(1,'Original opening'),(2,'Supplier question'),(1,'Finished sill')]:
+        click(f'[data-stage="{stage}"]')
+        if stage == 2:
+            page.select_option('#basis','1')
+        fill('#entry',note)
+        click('#append')
+    click('[data-stage="2"]')
+    assert 'Earlier design' in page.inner_text('#cell')
+    click('#dismiss')
+    click('#new')
+    page.select_option('#type','Windows')
+    fill('#name','Window replacement')
+    click('#add')
+    click('[data-toggle="1"]')
+    click('#table')
+    assert page.locator('table .grid-cell').count()==10
+    click('[data-project="1"][data-stage="2"]')
+    assert 'Supplier question' not in page.inner_text('#cell')
+    assert page.locator('#basis option').count()==1
+    click('#dismiss')
     with page.expect_download() as result:
         click('#export')
     path = result.value.path()
@@ -66,6 +91,8 @@ with sync_playwright() as pw:
     page.wait_for_selector('text=Imported local record')
     click('#table')
     assert 'Verify sill' in page.inner_text('table')
+    assert 'Earlier design' in page.inner_text('.archive')
+    assert len(data['activity'])==3
     page.set_viewport_size(dict(width=390,height=820))
     for selector in ['#table','#lib','#home']:
         click(selector)

@@ -21,3 +21,9 @@ Open [Home-1](http://127.0.0.1:8091/) in a separate browser profile. Use fiction
 [System’s trail contract](https://github.com/GeorgePlattDemo/new-system/blob/d2686cd01a52fa1c14a8cc03eed220e63832a294/public/live/stb-trail-contract.js) supplies the five project names and step order. [System’s application](https://github.com/GeorgePlattDemo/new-system/blob/d2686cd01a52fa1c14a8cc03eed220e63832a294/public/live/system-build-current.html) handles the library fragment. Idea precedes the numbered trail. Start your own opens on Intent with a route back to Idea. System independently determines what is supported. External links open the deployed application, which can change independently.
 
 The home record contains no credentials, Store adapter or purchase control supplied by this project. Use a single tab. Storage is limited to a 5 MB formatted export and browser quota. The current prototype supports creation, activation and return to candidates. Corrections to project notes require a new candidate. Future System integration needs a reviewed exchange of project identity, revision, owner-approved fields and attributable results.
+
+## Five activities in every project
+
+Use the [intake guide](../06-custody/intake.html) alongside the home record. The [Custody Chain](../06-custody/README.md) explains the table and the scope of each entry. A row represents one activated project with its trade, so two windows projects retain separate histories. Open any cell to add a local note. Turn on STB Helper before opening the cell for the corresponding guidance. No action in these panels advances a System trail.
+
+An earlier v1 record opens with an empty activity archive. Saving or exporting uses v2. Older versions of the application cannot read a v2 export. Keep a backup before upgrading.

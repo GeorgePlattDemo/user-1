@@ -1,3 +1,4 @@
+import { stages, designs, upgrade } from "./model.mjs";
 import {
   blank,
   check,
@@ -43,7 +44,7 @@ let record = blank(),
   blocked = false;
 try {
   saved = localStorage.getItem(key);
-  if (saved) record = check(JSON.parse(saved));
+  if (saved) record = upgrade(JSON.parse(saved));
 } catch {
   blocked = true;
   tell(
@@ -72,7 +73,7 @@ function save(change, msg, section) {
   }
 }
 window.addEventListener("beforeunload", (e) => {
-  if (dirty) {
+  if (dirty || ($("cell").open && (val("entry") || val("reference")))) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -314,36 +315,184 @@ function review() {
 }
 const link =
   '<a class="action" target="_blank" rel="noopener noreferrer" href="https://system-candidate-production.up.railway.app/#projects">Open System library ↗</a>';
-function matrix() {
-  const rows = record.projects.filter((p) => p.active);
+function receipt(e, count) {
+  const basis = e.basis ? "Design " + e.basis : "No design linked";
+  const caution =
+    e.stage !== 1 && e.basis && e.basis < count
+      ? " · Earlier design — review before reuse"
+      : "";
   return (
-    '<div class="panel"><p>Each active project starts at Idea. The six steps below belong to System woodworking projects. A dash means no returned evidence. Other trades are planning only.</p><div class="scroll"><table><thead><tr><th>Idea</th>' +
-    trail.map((x) => "<th>" + x + "</th>").join("") +
-    "</tr></thead><tbody>" +
-    rows
-      .map(
-        (p) =>
-          "<tr><td>" +
-          esc(p.name) +
-          "<br><small>" +
-          esc(p.type) +
-          '</small></td><td colspan="6">' +
-          (library.includes(p.type)
-            ? link + " Choose " + esc(p.type) + " in System."
-            : "Planning only") +
-          "<br>" +
-          esc(p.notes["Open questions"]) +
-          "</td></tr>",
-      )
-      .join("") +
-    "</tbody></table></div>" +
-    (!rows.length
-      ? "<p>No active projects. Choose an idea below or browse the library directly.</p>"
-      : "") +
-    '<p>System opens separately. No home data is passed. No stage advances when a link opens.</p></div><div class="panel"><h2>All ideas</h2>' +
-    candidateList() +
-    '<button id="new">Add an idea</button></div>'
+    "<article><small>" +
+    esc(e.at) +
+    " · " +
+    esc(basis + caution) +
+    "</small><p>" +
+    esc(e.note) +
+    "</p><small>" +
+    esc(e.ref) +
+    "</small></article>"
   );
+}
+function matrix() {
+  const counts = new Map();
+  for (const e of record.activity) {
+    const k = e.project + "-" + e.stage;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const lines = record.projects
+    .map((p, id) => {
+      if (!p.active) return "";
+      const wood = library.includes(p.type);
+      return (
+        "<tr><td><strong>" +
+        esc(p.name) +
+        "</strong><br><small>" +
+        esc(wood ? "Woodwork · " + p.type : p.type) +
+        "</small><br>" +
+        esc(p.notes["Open questions"]) +
+        (wood ? "<br>" + link : "") +
+        "</td>" +
+        stages
+          .map(([name], j) => {
+            const count = counts.get(id + "-" + j) || 0;
+            return (
+              '<td><button class="grid-cell ' +
+              (count ? "filled" : "") +
+              '" data-project="' +
+              id +
+              '" data-stage="' +
+              j +
+              '" aria-label="' +
+              esc(p.name) +
+              " · " +
+              name +
+              '">' +
+              (count ? count + (count === 1 ? " entry" : " entries") : "Open") +
+              "</button></td>"
+            );
+          })
+          .join("") +
+        "</tr>"
+      );
+    })
+    .join("");
+  const versions = new Map();
+  record.activity.forEach((e) => {
+    if (e.stage === 1) versions.set(e.project, e.basis);
+  });
+  const log = record.activity
+    .slice()
+    .reverse()
+    .map(
+      (e) =>
+        '<div class="item"><strong>' +
+        esc(record.projects[e.project].name) +
+        " · " +
+        stages[e.stage][0] +
+        "</strong>" +
+        receipt(e, versions.get(e.project) || 0) +
+        "</div>",
+    )
+    .join("");
+  return (
+    '<div class="panel"><div class="row"><h2>Home-1 · Project record</h2><button id="new">+ New project</button></div><p>' +
+    summary(record).active +
+    " active projects · " +
+    record.activity.length +
+    " activity entries · " +
+    record.activity.filter((e) => e.stage === 1).length +
+    " design notes</p>" +
+    '<p>Open any cell to read or add owner notes. Counts show recorded entries only. They never indicate approval, payment or completion.</p><div class="scroll"><table><thead><tr><th>Project / trade</th>' +
+    stages.map(([name]) => '<th scope="col">' + name + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    lines +
+    "</tbody></table></div>" +
+    (!lines
+      ? "<p>Activate a saved candidate below or add a new idea to start a row.</p>"
+      : "") +
+    "<p>Woodwork opens separately in System. Select the matching tile there. No home data is sent.</p><small>Idea precedes " +
+    trail.join(" → ") +
+    "</small></div>" +
+    '<div class="panel"><h2>Activity archive</h2><p>Newest saved notes first, including inactive projects. Local history can be replaced by import.</p><div class="archive">' +
+    (log || "No notes recorded.") +
+    '</div></div><div class="panel"><h2>All ideas</h2>' +
+    candidateList() +
+    "</div>"
+  );
+}
+function openCell(project, stage) {
+  const p = record.projects[project],
+    box = $("cell");
+  const [name, reference, hint] = stages[stage];
+  const revisions = designs(record, project);
+  const prior = record.activity.filter(
+    (e) => e.project === project && e.stage === stage,
+  );
+  box.innerHTML =
+    '<div class="row"><p class="tag">HOME-1 · ' +
+    esc(p.type) +
+    '</p><button id="dismiss">Close</button></div>' +
+    '<h2 id="cell-title">' +
+    esc(p.name) +
+    " / " +
+    name +
+    "</h2>" +
+    (help ? "<aside>STB Helper · " + esc(hint) + "</aside>" : "") +
+    "<p>Owner notes only. No routing, external verification, purchase or stage change.</p>" +
+    (stage === 1
+      ? "<p>Next design note · " + (revisions.length + 1) + "</p>"
+      : '<label>Design basis<select id="basis"><option value="0">No linked design</option>' +
+        revisions
+          .map(
+            (e, i) =>
+              '<option value="' +
+              (i + 1) +
+              '">Design ' +
+              (i + 1) +
+              " · " +
+              esc(e.note.slice(0, 70)) +
+              "</option>",
+          )
+          .join("") +
+        "</select></label>") +
+    input(reference, "reference") +
+    '<label>Owner note<textarea id="entry" maxlength="1500"></textarea></label><button id="append" class="primary">Add to record</button><p id="error" role="status"></p>' +
+    "<h3>Previous entries</h3>" +
+    (prior
+      .reverse()
+      .map((e) => receipt(e, revisions.length))
+      .join("") || "None yet.");
+  function discard() {
+    return (
+      !(val("entry") || val("reference")) ||
+      confirm("Discard the unsaved note?")
+    );
+  }
+  box.oncancel = (e) => {
+    if (!discard()) e.preventDefault();
+  };
+  $("dismiss").onclick = () => {
+    if (discard()) box.close();
+  };
+  $("append").onclick = () => {
+    if (!val("entry")) {
+      $("error").textContent = "Enter an owner note first.";
+      return;
+    }
+    const event = {
+      at: now(),
+      project,
+      stage,
+      note: val("entry"),
+      ref: val("reference"),
+      basis: stage === 1 ? revisions.length + 1 : Number(val("basis")),
+    };
+    const before = record;
+    save((r) => r.activity.push(event), "Owner note saved locally.");
+    if (before !== record) box.close();
+    else $("error").textContent = $("message").textContent;
+  };
+  box.showModal();
 }
 function catalogue() {
   return (
@@ -466,6 +615,7 @@ view.addEventListener("click", (e) => {
     render(i);
   }
   const section = view.querySelector("details[open]");
+  if (d.stage != null) return openCell(Number(d.project), Number(d.stage));
   if (d.edit != null) return edit(section, Number(d.edit));
   if (d.share != null) return preference(section, Number(d.share));
   if (d.toggle != null)
@@ -503,7 +653,7 @@ $("upload").onchange = async () => {
   if (!file) return;
   try {
     if (file.size > 5000000) throw Error("Record exceeds 5 MB.");
-    const copy = check(JSON.parse(await file.text()));
+    const copy = upgrade(JSON.parse(await file.text()));
     if (
       confirm(
         "Replace the local record and unsaved changes with " +

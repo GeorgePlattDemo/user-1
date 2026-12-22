@@ -113,3 +113,57 @@ test("reject invalid scope and revision", () => {
     }),
   );
 });
+
+import { upgrade } from "../04-home/model.mjs";
+test("the complete source note is preserved", () => {
+  assert.equal(
+    createHash("sha256")
+      .update(readFileSync("06-custody/CUSTODY-CHAIN.txt"))
+      .digest("hex"),
+    "3b9bfa930191fbbc660be1ef02c171df07203a4c8a33181ae2d9cc0f87e98576",
+  );
+});
+test("legacy records acquire no fictional activity", () => {
+  const old = blank();
+  delete old.activity;
+  old.schema = "user-1/home-1/v1";
+  assert.deepEqual(upgrade(old), blank());
+  assert.throws(() => upgrade({ ...old, activity: [] }));
+});
+test("a design reference must belong to the same project and already exist", () => {
+  const r = blank(),
+    at = new Date().toISOString();
+  for (const name of ["A", "B"])
+    r.projects.push({
+      at,
+      type: "Other",
+      name,
+      active: true,
+      notes: Object.fromEntries(details.map((k) => [k, ""])),
+    });
+  r.activity.push({
+    project: 0,
+    stage: 1,
+    note: "first",
+    ref: "",
+    basis: 1,
+    at,
+  });
+  const quote = {
+    project: 1,
+    stage: 2,
+    note: "question",
+    ref: "",
+    basis: 1,
+    at,
+  };
+  r.activity.push(quote);
+  assert.throws(() => check(r));
+  quote.project = 0;
+  check(r);
+  quote.basis = 2;
+  assert.throws(() => check(r));
+  quote.basis = 1;
+  quote.paid = true;
+  assert.throws(() => check(r));
+});

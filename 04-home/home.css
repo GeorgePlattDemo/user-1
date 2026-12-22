@@ -212,3 +212,39 @@ h2:focus {
     margin-top: 20px;
   }
 }
+#cell {
+  border: 0;
+  border-radius: 12px;
+  color: inherit;
+  padding: 24px;
+  width: min(640px, 94vw);
+  max-height: 90vh;
+  overflow-wrap: anywhere;
+}
+#cell::backdrop {
+  background: #102e5480;
+}
+#cell textarea {
+  min-height: 96px;
+}
+.grid-cell {
+  font-size: 14px;
+  width: 100%;
+  color: #155290;
+}
+.grid-cell.filled {
+  background: #def4ef;
+  color: #075246;
+  border-color: #8cc7bc;
+}
+.archive {
+  max-height: 25rem;
+  overflow: auto;
+}
+#cell article {
+  border-top: 1px solid #ccd8df;
+  padding: 12px 0;
+}
+#cell article p {
+  white-space: pre-wrap;
+}

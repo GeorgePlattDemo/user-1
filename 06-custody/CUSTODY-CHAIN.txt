@@ -1,0 +1,114 @@
+Architecture Note
+The Custody Chain
+One continuous data stream, owned by the homeowner, traversing every external actor as a node rather than an owner. This note sets out how that commitment maps onto existing standards, what it corrects, and where it lands.
+
+The Grout, Not the Tiles
+The existing tools already talk to each other. EagleView talks to contractor software; contractor software talks to vendor systems; vendor systems talk to manufacturer APIs. The integrations exist and the data flows. What does not exist is one continuous stream that runs from the homeowner's upstream intent, through every external touchpoint, to a post-delivery archive the homeowner keeps — traversing the home rather than any vendor's pipeline.
+
+Today the same data atoms — geometry, specifications, prices, decisions, outcomes — move through someone else's stream and get extracted from the homeowner at each transaction. This architecture inverts that. Every external actor becomes a node the stream passes through; the owner is always the homeowner. That connective material is the grout: it joins existing tiles in service of the homeowner rather than whichever vendor happens to be on the call. It is not a new product layered onto the market. It is the missing infrastructure that lets the existing market work for the people it was meant to serve.
+
+Why This Moment
+Two cost curves have already crossed. High-fidelity capture is now cheap — LiDAR ships in consumer phones, and EagleView-class exterior data is a commodity. And bounded AI has matured to where structured capture, defined safety envelopes, validation logic, and refusal modes are tractable rather than aspirational. The expensive inputs became inexpensive. What is left scarce is not the capture tools and not the intelligence — it is the grout between them. The window to build the connector, before the abundant pieces calcify into yet another set of vendor-owned silos, is now.
+
+Emerging agentic AI and physical robotics make this connective layer urgent: without governed custody, abundant tools calcify into new vendor silos. Left ungoverned, the same data atoms risk becoming another extractable layer for AI-training markets the homeowner never sees. The home is the next frontier for that capture, which is precisely why the custody layer has to exist before the capture scales. This architecture supplies the missing infrastructure before that happens.
+
+One Concrete Case
+Consider a homeowner replacing windows. Today, whoever takes the measurement holds the geometry; the homeowner cannot port it to a second bidder without paying for a second visit. Under the custody chain, the measurement enters the homeowner's record at capture and stays there. Every subsequent bid, configuration, and warranty attaches to that record. The same atoms that are extracted once per transaction today accumulate instead — so the next project starts from what the last one already established.
+
+Grounded in Existing Doctrine
+Digital-twin doctrine has matured for manufacturing, infrastructure, and construction lifecycles. The contribution here is not a new theory of twins; it is the application of established frameworks to a domain none of them currently covers — the post-construction lived home, under the homeowner's control, persisting across projects.
+
+ISO 23247
+Digital-twin framework for manufacturing. The reference architecture for how physical assets connect to digital counterparts, with explicit attention to interoperability — the spine of the fabrication-to-execution layer.
+NIST AI RMF
+Govern, Map, Measure, Manage. This architecture applies those functions to a domain where home-improvement AI currently operates against open-ended sales conversations rather than a governed record.
+OpenBIM / buildingSMART
+Built-environment data exchange and design intent — the conventions for coordinating construction data across actors who share no common software stack.
+NIST IR 8356 & DTC
+Trust and security for digital-twin systems, and cross-vendor interoperability frames — the governance that keeps a multi-vendor stream from collapsing into lock-in.
+None of these frames operationalizes a twin for the lived home under homeowner control. That is the gap this architecture addresses — between the established categories, grounded in their work, applied where none of them yet reaches. The work is not seeking approval from these frameworks; it is the kind of work they call for.
+
+The custody chain is also a live, inspectable reference for data-governance, information-ethics, technology-law, and public-policy study: real consent gates, refusal modes, custody boundaries, and ownership invariants applied to a bounded physical-world system rather than to a purely hypothetical case. An institution exploring this work could engage with it at that level alone — as material to examine and teach — without committing to any fabrication capacity.
+
+The Failure Modes It Corrects
+The current state has three structural extractions, and the custody chain corrects each by keeping the underlying data atoms in the homeowner's stream regardless of which vendor processes them at any given moment:
+
+Measurement asymmetry. The contractor holds the geometry; the homeowner cannot port it elsewhere.
+Quote opacity. Bids arrive without a comparable basis, so the homeowner has no real grounds for comparison.
+Record discontinuity. Each project produces no durable artifact, so the homeowner re-pays for the same information on the next project — and the one after that.
+The Public Record Compilation
+The Public Record Compilation is included as an applied governance reference, not as a grievance. It shows how legacy home-improvement practices can entangle pricing opacity, contract structure, worker classification, data handling, and accountability when no trusted project record governs the chain. Its purpose is not to relitigate the past, but to show why a homeowner-controlled digital twin requires custody, consent, provenance, and clear accountability. A challenged record produced a narrow public-benefit correction; that record now serves as a practical failure-mode map for an architecture built so trust does not have to be reconstructed after the fact — custody, consent, pricing basis, and fulfillment evidence preserved as the work is formed.
+
+View the Public Record Compilation
+→
+
+What It Leaves to Others, and What Could Go Wrong
+The architecture does not invent capture tools — LiDAR, EagleView, Hover, and the configurators the trades already use work well. It does not invent fabrication capacity beyond the single bounded cell type the patents specify. It does not invent AI. Its contribution is the custody-preserving connective tissue among those existing capacities. That modesty is its strength: it is valuable because it is small and load-bearing.
+
+The honest risks are adoption risks, not technical ones. Vendors who profit from opacity have little reason to quote against a transparent, homeowner-held specification, and some will resist. The shared-outcomes layer has a cold-start problem: it is most useful once many projects have contributed, and least useful at the beginning. And homeowner-held data raises real custody and privacy obligations that must be designed in, not bolted on. None of these is disqualifying, but each is a reason the standards and governance work has to precede scale rather than follow it.
+
+One Repeatable Scaffold
+All of the above resolves into a single sequence the homeowner's stream runs through, every time:
+
+Capture → Intelligence → Orchestration → Execution → Archive → Reuse
+
+That same scaffold runs on every row of the matrix — the point is never to replace the existing tools, but to give the homeowner a durable record and a governed sequence around them. The walkthrough below follows it through one full project cycle: research, design and configuration, quote and shop, purchase and financial, and fulfillment.
+
+Step 1
+Research
+The research stage closes the information asymmetry between homeowner and trades before any quote is requested. The homeowner reaches working literacy in minutes, not hours, at the first tier — styles, materials, ratings. The second tier surfaces performance data, warranties, and documented public outcomes from comparable installations. The third exposes full specifications, test data, and exportable artifacts that enter the homeowner's record. The homeowner also authorizes how social signal enters their research: a high-trust friends path draws known signal from a small sample; an anonymized public path draws unknown signal from a large sample, under governed access. Both feed the record; neither extracts from it.
+
+Guided workflow
+AI surfaces tiered options against the homeowner's stored priorities — budget, timeline, performance — flags conflicts before they compound, and proposes next-stage routing without overriding choices. Its role is to make the next decision better informed, never to make it.
+
+Step 2
+Design / Configure
+The homeowner plugs choices into industry-accepted configuration tools — Hover, manufacturer configurators, energy-rating calculators — applied against the verified home record. The scope is the homeowner's call: all windows at once, or selectively by elevation or room. The resulting quote emerges itemized and transparent, owned by the homeowner rather than held in a contractor's black box. Orchestration routes only to credentialed vendors, and the record accumulates geometry, specifications, performance tiers, and the rationale for each choice.
+
+Guided workflow
+AI validates fit against stored priorities, surfaces trade-offs — energy performance versus lead time — and advances only after explicit confirmation. The same atoms stay in the homeowner's custody chain throughout, regardless of how many configuration tools the stream passes through.
+
+Step 3
+Quote / Shop
+The same verified package goes out to tiered vendors — national retailers, regional suppliers, individual contractors, and certified small operators. Credentialing logic surfaces qualified bids, and the marketplace shifts: vendors compete on value against a transparent, common specification rather than on managing the homeowner's confusion. Where bounded fabrication applies, Scan-to-Build routes the corresponding line items through certified cells. The record logs every bid and the rationale for inclusion or exclusion.
+
+Guided workflow
+AI compares bids against priorities, highlights pricing or performance outliers, and recommends a shortlist without auto-selecting. Vendors process the homeowner's data to produce bids, but ownership never transfers — which is what collapses the information arbitrage.
+
+Step 4
+Purchase / Financial
+The homeowner controls spending priorities, arranges financing on their own terms, and keeps financial details private from vendors who do not need them. The record updates with payment terms, contracts, warranty assignments, and liability chains. Vendors receive only what the transaction strictly requires — preserving what is currently one of the most extractable layers of any home-improvement transaction inside the homeowner's custody.
+
+Guided workflow
+AI surfaces financing aligned with stored priorities, flags risks — interest-rate exposure, lien implications, deposit asymmetries — and executes only on explicit command.
+
+Step 5
+Fulfillment
+The vendor fabricates or pulls inventory and delivers. On install completion, warranties, certifications, performance data, installer credentials, and liability chains are archived to the permanent home record. Every project makes the next easier — not as a promise, but as a structural property of the record persisting. Scan-to-Build cell outputs feed back as verified SKUs the homeowner now owns documentation for, and shared outcomes — anonymized, with consent — enrich the public layer future homeowners draw on.
+
+Guided workflow
+AI tracks fulfillment against original priorities, surfaces post-install performance data for archival, and prepares reuse recommendations for future verticals on the same home. The custody chain ends where it began — inside the homeowner's record, now thicker by one completed project.
+
+That invariance is the point. One continuous data stream, owned by the homeowner, traversing every external actor as a node rather than an owner — the same five stages on every row of the matrix. It is what makes this infrastructure rather than a vertical-specific product.
+
+Where This Naturally Lands
+Follow the need from the widest frame inward, and the corridor narrows on its own.
+
+Macro
+The abundant inputs are abundant. Capture costs have come down; technical talent is plentiful and growing. Investment flows to tools that talk forward to vendor systems, perpetuating extraction. The scarce thing is the grout that ties intent to the physical world — exactly the infrastructure needed as AI moves from screens to factories and homes.
+
+Meso
+Grout has value only when it binds real tiles. Here the tiles are a large asset class — the residential built environment — with structural, well-known opacity, tied to durable physical products rather than pure bits. Those three properties are exactly what pure-software plays avoid, which is why the gap stays open.
+
+Bridge — Workforce
+Plentiful technical talent has nowhere durable to land. A cell-steward role — operating and maintaining a bounded fabrication node against verified specifications — is a specific, place-based job that converts abundant general talent into a scarce, applied capability. This is the mechanism that ties the macro labor fact to a real economy.
+
+Micro — Geography
+The vertical the architecture is furthest along on is wood. It maps onto a region with an established wood-products and furniture-fabrication base — an existing physical economy, not a greenfield — alongside applied-engineering capacity and a land-grant institutional mission built precisely around tying technology to regional industry and to communities that have historically had value extracted from them rather than kept. The architecture's whole purpose is to invert extraction — to keep value with the people it was generated from. That is not a generic partnership need; it is a specific capability profile. That corridor points strongly toward a region with the physical economy already in place, the applied-engineering capacity to operate it, and a public mission built around keeping that value local.
+
+Local fabrication against verified specifications also produces less of what the current model wastes — fewer redundant site visits, less overproduction, shorter transport — because the data underneath is accurate and homeowner-held. Sustainability is not a separate claim here; it is a byproduct of getting the information right.
+
+The grout is small, load-bearing, and missing. The region that already has the tiles is the one positioned to lay it.
+
+An institution can engage at any layer: governance and ethics programs can author the rules; CS and engineering programs can build and study the virtual mechanisms; manufacturing and extension programs can operate the bounded fabrication cell as a research and teaching platform. The custody chain itself is a ready case study for data-sovereignty, information-ethics, technology-law, and public-policy courses.
+
