@@ -3,9 +3,17 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { randomBytes } from "node:crypto";
 import { verifySubmission, validate, hash } from "./04-home/wood-contract.mjs";
 import { guestInput, guestPacket } from "./04-home/guest-play.mjs";
 import { requestFor, checkReply } from "./04-home/window-request.mjs";
+import { openTwin } from "./04-home/twin.mjs";
+import { isEnvelope, projectWindowJob, projectWoodSubmission } from "./04-home/envelope.mjs";
+import { loadBaseline, publicBaseline, runHelper } from "./04-home/helper.mjs";
+import { fanOutWorkPackage, loadConfiguredNodes } from "../store-one-main/20-runtime/system/store-consumer.mjs";
+import { validateWorkPackage } from "./04-home/work-package.mjs";
+import { buildPreview, sameRevisions, reviewBills, projectForStore } from "./04-home/disclosure.mjs";
+import { readFileSync as readContracts } from "node:fs";
 
 const route = "/v1/home-1/window-budget";
 const types = { html: "text/html", css: "text/css", mjs: "text/javascript", txt: "text/plain" };
@@ -15,6 +23,7 @@ for (const file of [
   "04-home/example.html", "04-home/example.css", "04-home/example.mjs",
   "04-home/window-request.mjs", "04-home/window-pilot.mjs",
   "04-home/guest.html", "04-home/guest-client.mjs", "04-home/guest-view.mjs",
+  "04-home/intake-live.mjs",
   "06-custody/intake.html", "06-custody/CUSTODY-CHAIN.txt",
 ]) {
   let body = readFileSync(new URL(file, import.meta.url), "utf8");
@@ -60,7 +69,7 @@ async function askWood(input, transport, token) {
   };
   if (!token) return { code: 503, data: { status: "UNRESOLVED", source: "User-1", reason: "Wood service unavailable" } };
   try {
-    const response = await transport("http://store-one.railway.internal:8080" + woodPath, {
+    const response = await transport((process.env.WOOD_URL || "http://store-one.railway.internal:8080") + woodPath, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(4500), body,
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token,
         "X-Wood-Request": requestHash },
@@ -82,8 +91,12 @@ async function woodBudget(req, send, transport, token) {
     const body = await readBody(req, 32768);
     if (!body) return send(413);
     input = JSON.parse(body.toString());
-    if (!body.equals(Buffer.from(JSON.stringify(input)))) return send(400);
-    verifySubmission(input);
+    const projected = isEnvelope(input) ? projectWoodSubmission(input, input.focus || null) : null;
+    if (projected) input = projected;
+    else {
+      if (!body.equals(Buffer.from(JSON.stringify(input)))) return send(400);
+      verifySubmission(input);
+    }
   } catch { return send(400); }
   const result = await askWood(input, transport, token);
   return send(result.code, result.data);
@@ -118,24 +131,174 @@ async function guestDecide(req, send) {
   } catch (error) { return send(error.statusCode === 409 ? 409 : 400); }
 }
 
-export function homeServer(origin, token, transport = fetch, woodToken = null) {
+export function homeServer(origin, token, transport = fetch, woodToken = null, twinFile = ":memory:", extras = {}) {
   if (woodToken !== null && (woodToken === token || !/^[a-f0-9]{64}$/.test(woodToken)))
     throw Error("Invalid wood credential");
   if (!/^https:\/\/[a-z0-9.-]+$/.test(origin) || !/^[0-9a-f]{64}$/.test(token)) throw Error("Missing Project One settings");
-  return createServer(async (req, res) => {
+  if (typeof twinFile !== "string" || !twinFile) throw Error("Twin store required");
+  const twin = openTwin(twinFile);
+  const options = extras && typeof extras === 'object' ? extras : {};
+  const contracts = {
+    envelope: JSON.parse(readContracts(new URL('../store-one-main/20-runtime/contracts/envelope-v1.json', import.meta.url))),
+    codes: JSON.parse(readContracts(new URL('../store-one-main/20-runtime/contracts/refuse-codes-v1.json', import.meta.url))).codes,
+  };
+  function nodeList() {
+    return options.nodes?.length ? options.nodes : loadConfiguredNodes();
+  }
+  const pending = new Map();
+  function previewFor(ownerId, packageIds) {
+    const preview = buildPreview(twin.export(ownerId, contracts), packageIds);
+    if (!packageIds?.length || preview.missing.length) return { ...preview, token: null, expiresAt: null, transmitted: false };
+    const token = randomBytes(16).toString("hex");
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    pending.set(token, { ownerId, packageIds: preview.packageIds, revisions: preview.revisions, expiresAt });
+    return { ...preview, token, expiresAt, transmitted: false };
+  }
+  const server = createServer(async (req, res) => {
     function send(code, data = {}, type = "application/json") {
       res.writeHead(code, {
         "Content-Type": type + "; charset=utf-8", "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+        "Content-Security-Policy": "connect-src 'self'; base-uri 'none'; object-src 'none'",
       });
       res.end(typeof data === "string" ? data : JSON.stringify(data));
     }
     const path = req.url.split("?")[0];
+    const owner = new URL(req.url, "http://127.0.0.1").searchParams.get("owner") || "home-1";
+    function sameOrigin() {
+      const host = req.headers.host || "";
+      const from = req.headers.origin;
+      if (!from || !host) return false;
+      try { return new URL(from).host === host; } catch { return false; }
+    }
+    function twinAllowed() {
+      if (loopbackPage(req) || sameOrigin()) return true;
+      return req.headers.origin === origin && req.headers.authorization === "Bearer " + token;
+    }
+    if (path === "/v1/home-1/twin" && (req.method === "GET" || req.method === "HEAD")) {
+      if (!twinAllowed()) return send(403);
+      return send(200, twin.ensure(owner));
+    }
+    if (path === "/v1/home-1/twin/export" && (req.method === "GET" || req.method === "HEAD")) {
+      if (!twinAllowed()) return send(403);
+      return send(200, twin.export(owner, contracts));
+    }
+    if (path === "/v1/home-1/utility" && (req.method === "GET" || req.method === "HEAD")) {
+      if (!twinAllowed()) return send(403);
+      const record = twin.ensure(owner);
+      return send(200, { connected: false, utility: record.utility || [], decisions: record.utilityDecisions || [], review: reviewBills(record.utility || []) });
+    }
     if (req.method === "GET" || req.method === "HEAD") {
       if (path === "/healthz") return send(200, { service: "user-1" });
+      if (path === "/v1/home-1/helper/baseline") {
+        if (!twinAllowed()) return send(403);
+        return send(200, publicBaseline(loadBaseline()));
+      }
       const asset = assets.get(path === "/" ? "/index.html" : path);
       return asset ? send(200, asset[1], asset[0]) : send(404);
+    }
+    if (req.method === "POST" && ["/v1/home-1/twin/room", "/v1/home-1/twin/opening", "/v1/home-1/twin/guest", "/v1/home-1/twin/promote"].includes(path)) {
+      if (!twinAllowed()) return send(403);
+      if (req.headers["content-type"] !== "application/json") return send(415);
+      try {
+        const body = await readBody(req, 65536);
+        if (!body) return send(413);
+        const message = JSON.parse(body.toString());
+        if (path.endsWith("/room")) return send(200, twin.saveRoom(message.ownerId || owner, message.room));
+        if (path.endsWith("/opening")) return send(200, twin.saveOpening(message.ownerId || owner, message.opening));
+        if (path.endsWith("/guest")) return send(200, twin.saveGuest(message));
+        return send(200, twin.promoteGuest(message.guestId, message.ownerId || owner));
+      } catch (error) {
+        return send(error.message === "CONSENT_OR_SCOPE_REQUIRED" ? 409 : 400, { error: error.message });
+      }
+    }
+    if (req.method === "POST" && (path === "/v1/home-1/utility" || path === "/v1/home-1/utility/decision")) {
+      if (!twinAllowed()) return send(403);
+      if (req.headers["content-type"] !== "application/json") return send(415);
+      try {
+        const body = await readBody(req, 8192);
+        if (!body) return send(413);
+        const message = JSON.parse(body.toString());
+        const record = path.endsWith("/decision")
+          ? twin.decideBill(message.ownerId || owner, message)
+          : twin.addBill(message.ownerId || owner, message.bill || message);
+        return send(200, { connected: false, utility: record.utility, decisions: record.utilityDecisions || [], review: reviewBills(record.utility) });
+      } catch (error) {
+        return send(400, { error: error.message });
+      }
+    }
+    if (req.method === "POST" && ["/v1/home-1/fanout", "/v1/home-1/accept", "/v1/home-1/helper", "/v1/home-1/validate"].includes(path)) {
+      if (!twinAllowed()) return send(403);
+      if (req.headers["content-type"] !== "application/json") return send(415);
+      try {
+        const body = await readBody(req, 262144);
+        if (!body) return send(413);
+        const message = JSON.parse(body.toString());
+        if (path === "/v1/home-1/validate") {
+          const exported = twin.export(message.ownerId || owner, contracts);
+          return send(200, {
+            packages: exported.packages.map((pkg) => ({ packageId: pkg.packageId, kind: pkg.kind, ...validateWorkPackage(pkg, contracts) })),
+          });
+        }
+        if (path === "/v1/home-1/fanout") {
+          const ownerId = message.ownerId || owner;
+          if (message.action === "cancel") {
+            if (message.token) pending.delete(message.token);
+            return send(200, { transmitted: false, cancelled: true });
+          }
+          const packageIds = Array.isArray(message.packageIds) ? message.packageIds : [];
+          if (message.action !== "confirm") return send(200, previewFor(ownerId, packageIds));
+          const held = pending.get(message.token);
+          if (!held || held.ownerId !== ownerId) return send(409, { error: "PREVIEW_REQUIRED", transmitted: false });
+          if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });
+          const preview = buildPreview(twin.export(ownerId, contracts), held.packageIds);
+          if (!sameRevisions(held.revisions, preview.revisions) || !sameRevisions(message.revisions, preview.revisions)) {
+            return send(409, { error: "REVISION_STALE", transmitted: false });
+          }
+          const comparison = await fanOutWorkPackage(preview.wire, { nodes: nodeList(), selectProfile: message.selectProfile === true, transport });
+          return send(200, {
+            ...comparison, transmitted: true,
+            disclosure: { bytes: preview.bytes, packageIds: preview.packageIds, revisions: preview.revisions },
+          });
+        }
+        if (path === "/v1/home-1/accept") {
+          const ownerId = message.ownerId || owner;
+          const held = pending.get(message.token);
+          if (!held || held.ownerId !== ownerId) return send(409, { error: "PREVIEW_REQUIRED", transmitted: false });
+          if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });
+          const fresh = buildPreview(twin.export(ownerId, contracts), held.packageIds);
+          if (!sameRevisions(held.revisions, fresh.revisions)) return send(409, { error: "REVISION_STALE", transmitted: false });
+          const nodes = nodeList();
+          const node = nodes.find((item) => item.nodeId === message.nodeId);
+          if (!node) return send(404, { error: "UNKNOWN_NODE", transmitted: false });
+          const exported = twin.export(ownerId, contracts);
+          const pkg = exported.packages.find((item) => item.packageId === message.packageId) || exported.packages[message.packageIndex];
+          if (!pkg || !held.packageIds.includes(pkg.packageId)) return send(409, { error: "SCOPE", transmitted: false });
+          const revision = fresh.revisions.find((row) => row.packageId === pkg.packageId)?.revision;
+          if (message.revision && message.revision !== revision) return send(409, { error: "REVISION_STALE", transmitted: false });
+          const response = await transport(node.baseUrl.replace(/\/$/, "") + "/v1/store-accept", {
+            method: "POST", redirect: "error", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ package: projectForStore(pkg) }), signal: AbortSignal.timeout(8000),
+          });
+          const data = await response.json();
+          return send(response.ok ? 200 : response.status, data);
+        }
+        const tools = {
+          get_home_record: () => twin.ensure(message.ownerId || owner),
+          update_home_measurement: (args) => args.opening ? twin.saveOpening(message.ownerId || owner, args.opening) : twin.saveRoom(message.ownerId || owner, args.room),
+          validate_configurator_spec: () => {
+            const exported = twin.export(message.ownerId || owner, contracts);
+            return exported.packages.map((pkg) => ({ packageId: pkg.packageId, kind: pkg.kind, ...validateWorkPackage(pkg, contracts) }));
+          },
+          fanout_store_quotes: async (args) => previewFor(message.ownerId || owner, args.packageIds || []),
+          review_utility_bill: () => reviewBills(twin.ensure(message.ownerId || owner).utility || []),
+          accept_node_offer: async () => ({ transmitted: false, error: "OWNER_CONFIRMATION_REQUIRED", purchase: false }),
+          export_work_package: () => twin.export(message.ownerId || owner, contracts),
+        };
+        return send(200, await runHelper(message, tools));
+      } catch (error) {
+        return send(400, { error: error.message });
+      }
     }
     if (![route, woodPath, guestPlayPath, guestDecidePath].includes(req.url) || req.method !== "POST") return send(405);
     const guestRoute = req.url === guestPlayPath || req.url === guestDecidePath;
@@ -150,14 +313,15 @@ export function homeServer(origin, token, transport = fetch, woodToken = null) {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 8192) return send(413);
+        if (size > 65536) return send(413);
         chunks.push(chunk);
       }
       job = JSON.parse(Buffer.concat(chunks).toString());
+      if (isEnvelope(job)) job = projectWindowJob(job);
       if (!sample(job)) return send(400);
     } catch { return send(400); }
     try {
-      const r = await transport("http://store-one.railway.internal:8080" + route, {
+      const r = await transport((process.env.WINDOW_URL || "http://store-one.railway.internal:8080") + route, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
         body: JSON.stringify(job), redirect: "error", signal: AbortSignal.timeout(4500),
       });
@@ -167,6 +331,8 @@ export function homeServer(origin, token, transport = fetch, woodToken = null) {
       return send(200, receipt);
     } catch { return send(502); }
   });
+  server.on("close", () => { try { twin.close(); } catch { /* already closed */ } });
+  return server;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
