@@ -94,6 +94,18 @@ export function seedTwin(ownerId = 'home-1') {
           'Professional review needed': 'triad-assembly',
         }),
       },
+      {
+        type: 'Windows', name: 'Sill check at the same opening', active: false, at: '2026-08-01T15:00:00.000Z',
+        notes: baseNotes({
+          'Insert or full frame': 'Not a replacement',
+          'Frame material': 'Existing',
+          'Thermal target and evidence': 'No new glass package',
+          'Opening reference': 'W-001',
+          'Room or location': 'Living room',
+          'Related projects': 'Living room window',
+          'Open questions': 'Same opening, later review. No new measurement is accepted yet.',
+        }),
+      },
     ],
   };
   check(record);
@@ -116,6 +128,7 @@ export function seedTwin(ownerId = 'home-1') {
         lengthIn: 16, widthIn: 3.5, thicknessIn: 1.5,
         operations: ['MITER_LIMITED', 'SPOT_ON_LOCATION'],
         measurementKeys: ['Room dimensions'],
+        entityRef: 'room-living',
         laborIncluded: ['crosscut', 'miter'], laborRequested: ['spot'],
         exclusions: ['assembly', 'finish'],
       },
@@ -124,6 +137,7 @@ export function seedTwin(ownerId = 'home-1') {
         lengthIn: 72, widthIn: 7.25, thicknessIn: 0.75,
         operations: ['CROSSCUT', 'SPOT_ON_LOCATION', 'MILL_LONGITUDINAL_PROFILE'],
         measurementKeys: ['Alcove geometry'],
+        entityRef: 'alcove-1',
         laborIncluded: ['crosscut'], laborRequested: ['spot', 'profile'],
         exclusions: ['install'],
       },
@@ -132,6 +146,7 @@ export function seedTwin(ownerId = 'home-1') {
         lengthIn: 96, widthIn: 5.5, thicknessIn: 1.5,
         operations: ['CROSSCUT'],
         measurementKeys: ['Deck span and joists'],
+        entityRef: 'deck-1',
         laborIncluded: ['crosscut'], laborRequested: [],
         exclusions: ['ledger attachment', 'flashing'],
       },
@@ -150,11 +165,20 @@ export function seedTwin(ownerId = 'home-1') {
       {
         projectIndex: 5, kind: 'service-referral',
         operations: [], measurementKeys: ['Room dimensions'],
+        entityRef: 'room-living',
         laborIncluded: [], laborRequested: ['ASSEMBLY'],
         exclusions: ['material supply'], providerId: 'triad-assembly', services: ['ASSEMBLY'],
       },
     ],
     promotionNotes: [],
+    links: [
+      { id: 'use-window', openingId: 'W-001', projectIndex: 3, at, note: 'Window project on W-001' },
+      { id: 'use-sill', openingId: 'W-001', projectIndex: 6, at: '2026-08-01T15:00:00.000Z', note: 'Later sill review on the same opening' },
+    ],
+    utility: [
+      { id: 'bill-2026-06', periodStart: '2026-05-15', periodEnd: '2026-06-14', kwh: 840, rateCents: 12, totalCents: 10080, source: 'Fictional bill', connected: false },
+    ],
+    utilityDecisions: [],
   };
 }
 
@@ -261,6 +285,47 @@ export function openTwin(file) {
       guest.promoted = true;
       guest.ownerId = ownerId;
       db.prepare('UPDATE guest SET data=?, promoted=1, owner=? WHERE id=?').run(JSON.stringify(guest), ownerId, guestId);
+      return api.save(twin);
+    },
+    linkOpening(ownerId, link) {
+      const twin = api.ensure(ownerId);
+      if (!link || !twin.openings.some((row) => row.id === link.openingId)) throw Error('MISSING_REQUIRED_FACT');
+      if (!Number.isInteger(link.projectIndex) || !twin.record.projects[link.projectIndex]) throw Error('MISSING_REQUIRED_FACT');
+      twin.links = twin.links || [];
+      twin.links.push({
+        id: String(link.id || 'use-' + twin.links.length),
+        openingId: link.openingId,
+        projectIndex: link.projectIndex,
+        at: new Date().toISOString(),
+        note: String(link.note || '').slice(0, 200),
+      });
+      return api.save(twin);
+    },
+    addBill(ownerId, bill) {
+      const twin = api.ensure(ownerId);
+      if (!bill || !bill.id || !/^\d{4}-\d\d-\d\d$/.test(bill.periodStart) || !/^\d{4}-\d\d-\d\d$/.test(bill.periodEnd)) throw Error('MISSING_REQUIRED_FACT');
+      for (const key of ['kwh', 'rateCents', 'totalCents']) {
+        if (!Number.isSafeInteger(bill[key]) || bill[key] < 0) throw Error('INVALID_QUANTITY');
+      }
+      twin.utility = twin.utility || [];
+      if (twin.utility.some((row) => row.id === bill.id)) throw Error('REVISION_STALE');
+      twin.utility.push({
+        id: bill.id, periodStart: bill.periodStart, periodEnd: bill.periodEnd,
+        kwh: bill.kwh, rateCents: bill.rateCents, totalCents: bill.totalCents,
+        source: 'Fictional bill', connected: false,
+      });
+      return api.save(twin);
+    },
+    decideBill(ownerId, decision) {
+      const twin = api.ensure(ownerId);
+      const allowed = new Set(['dismiss', 'ask-for-evidence', 'keep']);
+      if (!decision || !allowed.has(decision.choice) || !decision.billId) throw Error('MISSING_REQUIRED_FACT');
+      if (!twin.utility.some((row) => row.id === decision.billId)) throw Error('MISSING_REQUIRED_FACT');
+      twin.utilityDecisions = twin.utilityDecisions || [];
+      twin.utilityDecisions.push({
+        billId: decision.billId, choice: decision.choice, at: new Date().toISOString(),
+        purchase: false, diagnosis: false, disclosure: false,
+      });
       return api.save(twin);
     },
     export(ownerId = 'home-1', contracts = null) {

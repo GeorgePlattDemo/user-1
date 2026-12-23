@@ -7,6 +7,7 @@ export const toolNames = [
   'update_home_measurement',
   'validate_configurator_spec',
   'fanout_store_quotes',
+  'review_utility_bill',
   'accept_node_offer',
   'export_work_package',
 ];
@@ -38,8 +39,9 @@ export function loadBaseline(root = new URL('..', import.meta.url)) {
       'The homeowner holds the record. Do not infer consent.',
       'Never invent a price, a stock count, or a species substitution.',
       'Unknown measurements stay unknown.',
-      'A quote comes only from fanout_store_quotes.',
-      'Acceptance comes only from accept_node_offer and can exhaust a service slot.',
+      'A quote preview comes only from fanout_store_quotes. The helper does not send it.',
+      'The helper does not accept a quote, disclose the home, or decide a project.',
+      'A utility comparison does not diagnose a cause or buy anything.',
       'Reference-cell longitudinal profiling stays refused unless the select-profile path is active.',
     ],
   };
@@ -56,10 +58,11 @@ export function interpret(message) {
   if (!lower) return { tool: null, reply: 'Say load, room, opening, validate, quote, accept, or export.' };
   if (/\b(load|greensboro|home record|get_home)\b/.test(lower)) return { tool: 'get_home_record', args: {} };
   if (/\bvalidate\b/.test(lower)) return { tool: 'validate_configurator_spec', args: {} };
+  if (/\b(bill|utility|kwh|meter)\b/.test(lower)) return { tool: 'review_utility_bill', args: {} };
   if (/\b(quote|compare|fanout|fan-out|stores)\b/.test(lower)) return { tool: 'fanout_store_quotes', args: {} };
   if (/\bexport\b/.test(lower)) return { tool: 'export_work_package', args: {} };
   const accept = lower.match(/\baccept\b(?:\s+([a-z0-9-]+))?/);
-  if (accept) return { tool: 'accept_node_offer', args: { nodeId: accept[1] || 'yard-service', packageIndex: 5 } };
+  if (accept) return { tool: 'accept_node_offer', args: {} };
   const room = text.match(/room\s+(room-[a-z0-9-]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)/i);
   if (room) return { tool: 'update_home_measurement', args: { room: { id: room[1], name: room[1], lengthIn: Number(room[2]), widthIn: Number(room[3]), heightIn: Number(room[4]) } } };
   const opening = text.match(/opening\s+([WD]-\d{3})\s+(room-[a-z0-9-]+)\s+(window|door)\s+([0-9.]+)\s+([0-9.]+)/i);

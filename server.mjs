@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { randomBytes } from "node:crypto";
 import { verifySubmission, validate, hash } from "./04-home/wood-contract.mjs";
 import { guestInput, guestPacket } from "./04-home/guest-play.mjs";
 import { requestFor, checkReply } from "./04-home/window-request.mjs";
@@ -11,6 +12,7 @@ import { isEnvelope, projectWindowJob, projectWoodSubmission } from "./04-home/e
 import { loadBaseline, publicBaseline, runHelper } from "./04-home/helper.mjs";
 import { fanOutWorkPackage, loadConfiguredNodes } from "../store-one-main/20-runtime/system/store-consumer.mjs";
 import { validateWorkPackage } from "./04-home/work-package.mjs";
+import { buildPreview, sameRevisions, reviewBills, projectForStore } from "./04-home/disclosure.mjs";
 import { readFileSync as readContracts } from "node:fs";
 
 const route = "/v1/home-1/window-budget";
@@ -143,6 +145,15 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
   function nodeList() {
     return options.nodes?.length ? options.nodes : loadConfiguredNodes();
   }
+  const pending = new Map();
+  function previewFor(ownerId, packageIds) {
+    const preview = buildPreview(twin.export(ownerId, contracts), packageIds);
+    if (!packageIds?.length || preview.missing.length) return { ...preview, token: null, expiresAt: null, transmitted: false };
+    const token = randomBytes(16).toString("hex");
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    pending.set(token, { ownerId, packageIds: preview.packageIds, revisions: preview.revisions, expiresAt });
+    return { ...preview, token, expiresAt, transmitted: false };
+  }
   const server = createServer(async (req, res) => {
     function send(code, data = {}, type = "application/json") {
       res.writeHead(code, {
@@ -172,6 +183,11 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
       if (!twinAllowed()) return send(403);
       return send(200, twin.export(owner, contracts));
     }
+    if (path === "/v1/home-1/utility" && (req.method === "GET" || req.method === "HEAD")) {
+      if (!twinAllowed()) return send(403);
+      const record = twin.ensure(owner);
+      return send(200, { connected: false, utility: record.utility || [], decisions: record.utilityDecisions || [], review: reviewBills(record.utility || []) });
+    }
     if (req.method === "GET" || req.method === "HEAD") {
       if (path === "/healthz") return send(200, { service: "user-1" });
       if (path === "/v1/home-1/helper/baseline") {
@@ -196,6 +212,21 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
         return send(error.message === "CONSENT_OR_SCOPE_REQUIRED" ? 409 : 400, { error: error.message });
       }
     }
+    if (req.method === "POST" && (path === "/v1/home-1/utility" || path === "/v1/home-1/utility/decision")) {
+      if (!twinAllowed()) return send(403);
+      if (req.headers["content-type"] !== "application/json") return send(415);
+      try {
+        const body = await readBody(req, 8192);
+        if (!body) return send(413);
+        const message = JSON.parse(body.toString());
+        const record = path.endsWith("/decision")
+          ? twin.decideBill(message.ownerId || owner, message)
+          : twin.addBill(message.ownerId || owner, message.bill || message);
+        return send(200, { connected: false, utility: record.utility, decisions: record.utilityDecisions || [], review: reviewBills(record.utility) });
+      } catch (error) {
+        return send(400, { error: error.message });
+      }
+    }
     if (req.method === "POST" && ["/v1/home-1/fanout", "/v1/home-1/accept", "/v1/home-1/helper", "/v1/home-1/validate"].includes(path)) {
       if (!twinAllowed()) return send(403);
       if (req.headers["content-type"] !== "application/json") return send(415);
@@ -210,20 +241,44 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
           });
         }
         if (path === "/v1/home-1/fanout") {
-          const exported = message.packages || message.twin ? message : twin.export(message.ownerId || owner, contracts);
-          const comparison = await fanOutWorkPackage(exported, { nodes: nodeList(), selectProfile: message.selectProfile === true, transport });
-          return send(200, comparison);
+          const ownerId = message.ownerId || owner;
+          if (message.action === "cancel") {
+            if (message.token) pending.delete(message.token);
+            return send(200, { transmitted: false, cancelled: true });
+          }
+          const packageIds = Array.isArray(message.packageIds) ? message.packageIds : [];
+          if (message.action !== "confirm") return send(200, previewFor(ownerId, packageIds));
+          const held = pending.get(message.token);
+          if (!held || held.ownerId !== ownerId) return send(409, { error: "PREVIEW_REQUIRED", transmitted: false });
+          if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });
+          const preview = buildPreview(twin.export(ownerId, contracts), held.packageIds);
+          if (!sameRevisions(held.revisions, preview.revisions) || !sameRevisions(message.revisions, preview.revisions)) {
+            return send(409, { error: "REVISION_STALE", transmitted: false });
+          }
+          const comparison = await fanOutWorkPackage(preview.wire, { nodes: nodeList(), selectProfile: message.selectProfile === true, transport });
+          return send(200, {
+            ...comparison, transmitted: true,
+            disclosure: { bytes: preview.bytes, packageIds: preview.packageIds, revisions: preview.revisions },
+          });
         }
         if (path === "/v1/home-1/accept") {
+          const ownerId = message.ownerId || owner;
+          const held = pending.get(message.token);
+          if (!held || held.ownerId !== ownerId) return send(409, { error: "PREVIEW_REQUIRED", transmitted: false });
+          if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });
+          const fresh = buildPreview(twin.export(ownerId, contracts), held.packageIds);
+          if (!sameRevisions(held.revisions, fresh.revisions)) return send(409, { error: "REVISION_STALE", transmitted: false });
           const nodes = nodeList();
           const node = nodes.find((item) => item.nodeId === message.nodeId);
-          if (!node) return send(404, { error: "UNKNOWN_NODE" });
-          const exported = twin.export(message.ownerId || owner, contracts);
-          const pkg = exported.packages[message.packageIndex ?? 0];
-          if (!pkg) return send(400, { error: "MISSING_REQUIRED_FACT" });
+          if (!node) return send(404, { error: "UNKNOWN_NODE", transmitted: false });
+          const exported = twin.export(ownerId, contracts);
+          const pkg = exported.packages.find((item) => item.packageId === message.packageId) || exported.packages[message.packageIndex];
+          if (!pkg || !held.packageIds.includes(pkg.packageId)) return send(409, { error: "SCOPE", transmitted: false });
+          const revision = fresh.revisions.find((row) => row.packageId === pkg.packageId)?.revision;
+          if (message.revision && message.revision !== revision) return send(409, { error: "REVISION_STALE", transmitted: false });
           const response = await transport(node.baseUrl.replace(/\/$/, "") + "/v1/store-accept", {
             method: "POST", redirect: "error", headers: { "content-type": "application/json" },
-            body: JSON.stringify({ package: pkg }), signal: AbortSignal.timeout(8000),
+            body: JSON.stringify({ package: projectForStore(pkg) }), signal: AbortSignal.timeout(8000),
           });
           const data = await response.json();
           return send(response.ok ? 200 : response.status, data);
@@ -235,17 +290,9 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
             const exported = twin.export(message.ownerId || owner, contracts);
             return exported.packages.map((pkg) => ({ packageId: pkg.packageId, kind: pkg.kind, ...validateWorkPackage(pkg, contracts) }));
           },
-          fanout_store_quotes: async () => fanOutWorkPackage(twin.export(message.ownerId || owner, contracts), { nodes: nodeList(), transport }),
-          accept_node_offer: async (args) => {
-            const node = nodeList().find((item) => item.nodeId === (args.nodeId || message.nodeId));
-            if (!node) return { error: "UNKNOWN_NODE" };
-            const pkg = twin.export(message.ownerId || owner, contracts).packages[args.packageIndex ?? message.packageIndex ?? 5];
-            const response = await transport(node.baseUrl.replace(/\/$/, "") + "/v1/store-accept", {
-              method: "POST", redirect: "error", headers: { "content-type": "application/json" },
-              body: JSON.stringify({ package: pkg }), signal: AbortSignal.timeout(8000),
-            });
-            return response.json();
-          },
+          fanout_store_quotes: async (args) => previewFor(message.ownerId || owner, args.packageIds || []),
+          review_utility_bill: () => reviewBills(twin.ensure(message.ownerId || owner).utility || []),
+          accept_node_offer: async () => ({ transmitted: false, error: "OWNER_CONFIRMATION_REQUIRED", purchase: false }),
           export_work_package: () => twin.export(message.ownerId || owner, contracts),
         };
         return send(200, await runHelper(message, tools));

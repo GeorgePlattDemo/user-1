@@ -19,12 +19,19 @@ export function buildWorkPackage(twin, projectIndex, at = '2026-12-23T12:00:00.0
     throw error;
   }
   const keys = new Set(spec.measurementKeys || []);
+  const ref = spec.entityRef || spec.openingId || null;
   const measurements = [];
   for (const key of keys) {
-    const fact = twin.record.facts.findLast((f) => f.key === key);
-    if (fact) measurements.push({
-      key: fact.key, value: fact.value, source: fact.source, date: fact.date,
-      ref: fact.ref, status: fact.status, at: fact.at,
+    const rows = ref
+      ? twin.record.facts.filter((f) => f.key === key && f.ref === ref)
+      : [];
+    if (!rows.length) continue;
+    const latest = rows[rows.length - 1];
+    const conflict = rows.some((row) => row.value !== latest.value);
+    measurements.push({
+      key: latest.key, value: latest.value, source: latest.source, date: latest.date,
+      ref: latest.ref, status: conflict ? 'Conflicting' : latest.status, at: latest.at,
+      priorCount: rows.length - 1,
     });
   }
   const species = spec.species ?? null;

@@ -54,9 +54,33 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.equal(windowReceipt.storeId, 'store-one-specialty-provia-sandbox');
   assert.equal(windowReceipt.answer.status, 'SUPPORTABLE');
 
-  const comparison = await (await fetch(base + '/v1/home-1/fanout', {
-    method: 'POST', headers, body: JSON.stringify({}),
-  })).json();
+  async function preview(packageIds) {
+    const data = await (await fetch(base + '/v1/home-1/fanout', {
+      method: 'POST', headers, body: JSON.stringify({ action: 'preview', packageIds }),
+    })).json();
+    assert.equal(data.transmitted, false);
+    assert.equal(JSON.stringify(data.wire).includes('Fictional Ridge'), false);
+    assert.equal(JSON.stringify(data.wire).includes('NC-FICTION'), false);
+    return data;
+  }
+  async function confirm(shown, extra = {}) {
+    return (await fetch(base + '/v1/home-1/fanout', {
+      method: 'POST', headers,
+      body: JSON.stringify({ action: 'confirm', token: shown.token, packageIds: shown.packageIds, revisions: shown.revisions, ...extra }),
+    })).json();
+  }
+  async function accept(nodeId, packageId, shown) {
+    return (await fetch(base + '/v1/home-1/accept', {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        token: shown.token, nodeId, packageId,
+        revision: shown.revisions.find((row) => row.packageId === packageId).revision,
+      }),
+    })).json();
+  }
+
+  const compared = await preview(['home-1:0', 'home-1:1', 'home-1:2', 'home-1:3', 'home-1:5']);
+  const comparison = await confirm(compared);
   assert.equal(comparison.contractVersion, 'whole-home-comparison-v1');
   assert.equal(comparison.nodes.length, 4);
   const braceFull = answer(comparison, 'yard-full', 'home-1:0');
@@ -82,15 +106,13 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.equal(windowNode.status, 'SUPPORTABLE');
   assert.ok(windowNode.notes.some((note) => note.includes('provia-sandbox')));
 
-  const blockedAccept = await (await fetch(base + '/v1/home-1/accept', {
-    method: 'POST', headers, body: JSON.stringify({ nodeId: 'yard-quote', packageIndex: 0 }),
-  })).json();
+  const bracePreview = await preview(['home-1:0']);
+  const blockedAccept = await accept('yard-quote', 'home-1:0', bracePreview);
   assert.equal(blockedAccept.refuseCode, 'ADMIN_HOLD');
 
+  const servicePreview = await preview(['home-1:5']);
   for (let i = 0; i < 4; i++) {
-    const accepted = await (await fetch(base + '/v1/home-1/accept', {
-      method: 'POST', headers, body: JSON.stringify({ nodeId: 'yard-service', packageIndex: 5 }),
-    })).json();
+    const accepted = await accept('yard-service', 'home-1:5', servicePreview);
     assert.equal(accepted.status, 'SUPPORTABLE', JSON.stringify(accepted));
     assert.ok(accepted.notes.some((note) => note.startsWith('accepted=true')));
   }
@@ -99,9 +121,7 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
     body: JSON.stringify(exported.packages[5]),
   })).json();
   assert.equal(exhausted.answers[0].refuseCode, 'STOCK_UNAVAILABLE');
-  const fifth = await (await fetch(base + '/v1/home-1/accept', {
-    method: 'POST', headers, body: JSON.stringify({ nodeId: 'yard-service', packageIndex: 5 }),
-  })).json();
+  const fifth = await accept('yard-service', 'home-1:5', servicePreview);
   assert.equal(fifth.refuseCode, 'STOCK_UNAVAILABLE');
 
   const cut = await (await fetch(cluster.nodes[1].baseUrl + '/v1/store-answer', {
@@ -115,9 +135,8 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.equal(cut.answers[0].lines[0].sku, 'S1-PINE-1X4-96-001');
 
   process.env.SYSTEM_ROOT = cluster.dir;
-  const selected = await (await fetch(base + '/v1/home-1/fanout', {
-    method: 'POST', headers, body: JSON.stringify({ selectProfile: true }),
-  })).json();
+  const selectedPreview = await preview(['home-1:1']);
+  const selected = await confirm(selectedPreview, { selectProfile: true });
   delete process.env.SYSTEM_ROOT;
   const alcoveSelect = answer(selected, 'yard-full', 'home-1:1');
   assert.notEqual(alcoveSelect.refuseCode, 'OPERATION_NOT_REGISTERED');
