@@ -2,7 +2,7 @@
 
 Definition out, answer/refusal back, decision recorded, packet exported. Cases include braces and alcove.
 
-**Status.** [D1.1](D1.1.md) exercises local modeled braces budgets, revisions, a simulated cut-only offer and illustrative alcove refusals. Pine pricing and browser integration remain unverified.
+**Status.** [D1.1](D1.1.md) exercises local modeled braces budgets, revisions, a simulated cut-only offer and illustrative alcove refusals. The base edition refuses pine. [D1.2](D1.2.md) covers the select edition. Browser integration remains unverified.
 
 The fictional windows pilot supports static offline use, a designated loopback pair and a hosted same-origin route through User-1 to private Store One. See [verification](05-verification/README.md). This describes implemented routes, without making a deployment claim.
 
