@@ -67,6 +67,37 @@ function validate(input, answer) {
     return;
   }
   const { material: m, manufacturing: a, budget: q } = answer;
+  if (d.requestType === 'CUT_PACKAGE_V1') {
+    const parts = d.manifest.boardPartIds.slice().sort();
+    const ops = ['CROSSCUT', 'SPOT_ON_LOCATION', 'MILL_LONGITUDINAL_PROFILE'];
+    requireThat(!partial && answer.manufacturingEdition?.name === 'SELECT-1' &&
+      /^[a-f0-9]{64}$/.test(answer.manufacturingEdition.hash) &&
+      same(answer.offeredOps.slice().sort(), ops.sort()) && a.model.measured === false &&
+      a.seconds > 0 && a.optimization.searchComplete && a.seconds === a.time.totalSeconds &&
+      same(a.coverage.boardPartIds, parts) && same(a.components.map(c => c.partId).sort(), parts) &&
+      same(a.parents.flatMap(p => p.partIds).sort(), parts) &&
+      new Set(a.parents.map(p => p.parentId)).size === a.parents.length &&
+      same(a.coverage.itemLineIds, d.manifest.items.map(x => x.lineId).sort()) &&
+      same(a.coverage.featureIds, d.manifest.featureIds.slice().sort()) &&
+      same(a.operations.filter(e => e.coverage).map(e => e.featureId).sort(), a.coverage.featureIds) &&
+      same(answer.allocations.map(x => x.kind), ['boards','hardware']), 'Incomplete package coverage');
+    for (const { kind, studySku, answer: receipt } of answer.allocations) {
+      const [line] = receipt.lines;
+      const qty = kind === 'boards' ? a.parents.length : d.manifest.items[0].qty;
+      const cost = kind === 'boards' ? q.materialCents : q.hardwareCents;
+      requireThat(receipt.status === 'SUPPORTABLE' && receipt.jobId === answer.jobId &&
+        receipt.revisionId === answer.revision && receipt.priceBasis === 'MODELED' &&
+        ['catalogHash','stockHash','envelopeHash'].every(k => receipt[k] === answer.pins[k]) &&
+        receipt.lines.length === 1 && line.kind === 'material' && line.qty === qty &&
+        (kind !== 'boards' || a.parents.every(p => p.storeSku === studySku)) &&
+        line.lineTotalUsd === receipt.totalUsd && cost === Math.round(receipt.totalUsd * 100) &&
+        cost === Math.round(line.unitPriceUsd * 100) * qty, 'Unattributed package allocation');
+    }
+    requireThat(q.machineCents === a.studyOnly.hourlyCents &&
+      Object.values(q).every(v => Number.isSafeInteger(v) && v >= 0) &&
+      q.totalCents === q.materialCents + q.hardwareCents + q.machineCents, 'Inconsistent Store total');
+    return;
+  }
   requireThat(m.status === 'SUPPORTABLE' && m.jobId === answer.jobId && m.revisionId === answer.revision &&
     m.priceBasis === 'MODELED' && ['catalogHash','stockHash','envelopeHash'].every(k => m[k] === answer.pins[k]) &&
     m.lines.length === 1 && m.lines[0].qty === 1 && m.lines[0].kind === 'material' &&
@@ -156,7 +187,10 @@ function run() {
       (answer.budget ? answer.budget.totalCents + ' cents' : [answer.code, answer.explanation, answer.remedy].join(' · '));
     record(2, answer, note);
     console.log(note);
-    if (answer.budget) console.log('MODELED', answer.material.lines[0].sku, answer.manufacturing.seconds, 'modeled seconds', answer.limitations);
+    if (answer.allocations) {
+      for (const row of answer.allocations) console.log('MODELED', row.kind, row.answer.lines[0]);
+      console.log('MODELED', answer.budget, answer.manufacturing.seconds, 'modeled seconds', answer.limitations);
+    } else if (answer.budget) console.log('MODELED', answer.material.lines[0].sku, answer.manufacturing.seconds, 'modeled seconds', answer.limitations);
     if (answer.status === 'PARTIAL_OFFER') {
       console.log(answer.code, answer.explanation, answer.remedy);
       for (const row of answer.unfinished) console.log(row.partId, row.feature.featureId, row.responsible, row.task);
@@ -195,9 +229,10 @@ function run() {
     configuration: d.cutPackages ? { material: d.cutPackages[0].material,
       method: 'Economy shelf strips', finish: 'Unresolved', fastening: d.itemLines } : { material: d.materialDemand, datum: d.lengthDatum, method: d.cutPlane,
       finish: 'Unresolved', fastening: 'Unresolved' },
-    laborScope: { remainingCustomerWork: answer.unfinished ?? [], requested: d.requiredOps ?? ['CROSSCUT','SPOT_ON_LOCATION','MILL_LONGITUDINAL_PROFILE'], offered: partial ? answer.proposed.demand.requiredOps : answer.budget ? d.requiredOps : [] },
+    laborScope: { remainingCustomerWork: answer.unfinished ?? [], requested: d.requiredOps ?? ['CROSSCUT','SPOT_ON_LOCATION','MILL_LONGITUDINAL_PROFILE'], offered: partial ? answer.proposed.demand.requiredOps : answer.budget ? (answer.offeredOps ?? d.requiredOps) : [] },
     exclusions: ['Through drilling','Finishing','Assembly','Delivery','Tax','Physical execution'],
     unresolved: ['Finish','Fastening','Site fit','Physical admission',
+      ...(answer.allocations ? answer.limitations : []),
       ...(!answer.budget || partial ? [answer.code, answer.explanation] : [])] };
   save(revision + '.packet.json', packet);
   console.log(revision + '.packet.json', 'MODELED', decision.action);
