@@ -169,7 +169,7 @@ export async function mount(el, state, notes, help) {
       <small>Binder ${o.nominal}″ nominal · Exterior ${o.exterior}″ including trim</small>
       ${o.amendedNominal ? "<small>Conflict · Binder amendment p. 48 lists 40″ nominal. Verify on site.</small>" : ""}</span></label>`).join("")}
     </details>
-    <div class="wp-status" aria-live="polite"></div>`;
+    <div class="wp-status" aria-live="polite" aria-label="Modeled price and unresolved holds"></div>`;
 
   const boxes = [...el.querySelectorAll("input")];
   const status = el.querySelector(".wp-status");

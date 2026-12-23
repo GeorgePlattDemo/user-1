@@ -120,9 +120,11 @@ function group(i) {
           return (
             '<div class="item"><div class="row"><div>' +
             esc(k) +
-            "<br><small>" +
+            '<br><small class="status-chip" data-status="' +
             esc(f?.status || "Unknown") +
-            '</small></div><button data-edit="' +
+            '">' +
+            esc(f?.status || "Unknown") +
+            "</small></div><button data-edit=\"" +
             j +
             '">' +
             (f ? "Review" : "Add") +
@@ -305,7 +307,7 @@ function review() {
     record.projects.length +
     " candidates including " +
     s.active +
-    ' active</p><progress value="' +
+    ' active</p><progress aria-label="Fields recorded" value="' +
     s.recorded +
     '" max="' +
     (s.unknown.length + s.recorded) +

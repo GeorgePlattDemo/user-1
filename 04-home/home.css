@@ -191,8 +191,14 @@ footer {
 a {
   color: #134e88;
 }
-h2:focus {
-  outline: none;
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #0b4f8a;
+  outline-offset: 2px;
 }
 @media (max-width: 600px) {
   .panel,
@@ -205,8 +211,8 @@ h2:focus {
     gap: 5px;
   }
   button {
-    font-size: 14px;
-    padding: 8px;
+    font-size: 16px;
+    padding: 8px 12px;
   }
   main {
     margin-top: 20px;
@@ -253,7 +259,12 @@ h2:focus {
   padding: 16px 0;
   border-block: 1px solid #c4d7de;
   margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
 }
+#window-pilot > h3 { order: -2; }
+#window-pilot .wp-status { order: -1; }
+#window-pilot .wp-list { order: 3; }
 #window-pilot details { padding: 10px; margin-block: 10px; }
 #window-pilot small { display: block; color: #36536b; font-weight: 400; }
 .wp-list label, .wp-line {
@@ -268,8 +279,111 @@ h2:focus {
 .wp-line strong { white-space: nowrap; }
 .wp-budget { background: #e9f5f1; padding: 14px; border-radius: 8px; margin-block: 12px; }
 .wp-budget h3 { color: #075246; margin-block: 8px; }
-.wp-hold { border-left: 4px solid #ba6a10; padding: 10px; background: #fff6e4; }
+.wp-hold { border-left: 4px solid #6b2a00; padding: 16px; background: #fff6e4; color: #6b2a00; }
 #window-pilot pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #window-pilot fieldset { min-width: 0; }
 #window-pilot fieldset label { display: inline-flex; align-items: center; gap: 6px; padding: 6px; }
 #window-pilot fieldset input { width: 20px; height: 20px; accent-color: #08746c; }
+
+/* Design-system alignment. Words and flow are unchanged. */
+:root {
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 16px;
+  --ds-space-4: 24px;
+  --ds-space-5: 32px;
+  --ds-bg: #f7f5f2;
+  --ds-ink: #1c1917;
+  --ds-muted: #3f3a34;
+  --ds-primary: #0b4f8a;
+  --ds-refusal: #7f1d1d;
+  --ds-refusal-bg: #fdecec;
+  --ds-radius: 6px;
+}
+body {
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+header {
+  background: #102e54;
+}
+header nav {
+  min-height: 44px;
+}
+header nav button,
+.tools button,
+.action,
+#cell button,
+.primary {
+  min-height: 44px;
+}
+header nav button[aria-pressed="true"] {
+  background: #ffffff;
+  color: #102e54;
+}
+.panel,
+aside,
+details,
+#cell {
+  border-radius: var(--ds-radius);
+}
+.primary,
+.action {
+  background: var(--ds-primary);
+}
+.status-chip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #ffe8d2;
+  color: #6b2a00;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.status-chip[data-status="Reported"] { background: #d7eef8; color: #0b3d5c; }
+.status-chip[data-status="Estimated"] { background: #fff3c4; color: #4a3500; }
+.status-chip[data-status="Dated"] { background: #d8f3ea; color: #0f3d32; }
+.status-chip[data-status="Conflicting"] { background: #fdecec; color: #7f1d1d; }
+.status-chip[data-status="Owner checked"] { background: #d9f5e3; color: #0e3d1c; }
+.status-chip[data-status="Unknown"] { background: #ffe8d2; color: #6b2a00; }
+.tag,
+small,
+footer {
+  color: var(--ds-muted);
+}
+progress {
+  height: 16px;
+}
+@media (max-width: 600px) {
+  header,
+  main,
+  #cell {
+    max-width: 100%;
+  }
+  header nav {
+    width: 100%;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  header, .tools, footer, #guide { break-inside: avoid; }
+  header { background: #fff; color: #000; }
+  header span, .tag, small, footer { color: #1c1917; }
+  .panel, details, #cell, .wp-budget, .wp-hold, .status-chip {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  .wp-hold, .status-chip[data-status="Unknown"], .status-chip[data-status="Conflicting"] {
+    border: 1px solid #000;
+  }
+  a[href]::after { content: " (" attr(href) ")"; font-size: 12px; }
+}
