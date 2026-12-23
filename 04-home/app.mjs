@@ -1,3 +1,4 @@
+import { mountIntake } from "./intake-live.mjs";
 import { stages, designs, upgrade } from "./model.mjs";
 import {
   blank,
@@ -728,6 +729,14 @@ document.addEventListener("click", event => {
   event.preventDefault();
   go("lib");
 });
+const live = document.getElementById("live-intake");
+if (live) mountIntake(live);
+fetch("/v1/home-1/helper/baseline")
+  .then((response) => (response.ok ? response.json() : null))
+  .then((baseline) => {
+    if (baseline?.digest) document.documentElement.dataset.helperBaseline = baseline.digest;
+  })
+  .catch(() => {});
 if (example && location.hash !== "#new") page = "table";
 if (location.hash === "#projects") page = "lib";
 render(example && location.hash === "#new" ? 5 : undefined);
