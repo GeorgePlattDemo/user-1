@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guest play · Scan-to-Build</title>
+    <link rel="stylesheet" href="home.css" />
+  </head>
+  <body>
+    <header>
+      <div><strong>Scan-to-Build</strong> <span>/ Guest</span></div>
+      <nav aria-label="Sections">
+        <a href="../index.html">My home</a>
+      </nav>
+    </header>
+    <main id="guest">
+      <p class="tag">GUEST PLAY · NO ACCOUNT · MODELED</p>
+      <h1>Ask one yard</h1>
+      <p>No intake. Change a brace length or an alcove elevation and species. The yard answers. Simulated. Not a measurement and not an order.</p>
+      <section id="consequence" aria-live="polite" aria-label="Yard answer">
+        <p>No yard answer yet.</p>
+      </section>
+      <form id="play">
+        <label>Project
+          <select id="kind" name="kind">
+            <option value="braces">Braces</option>
+            <option value="alcove">Alcove</option>
+          </select>
+        </label>
+        <label id="length-label">Finished length, inches
+          <input id="lengthIn" name="lengthIn" type="number" min="1" step="1" value="16" />
+        </label>
+        <label id="top-label" hidden>Top elevation from the base, inches
+          <input id="topIn" name="topIn" type="number" step="1" value="65" />
+        </label>
+        <label id="species-label" hidden>Species
+          <select id="species" name="species">
+            <option value="pine">pine</option>
+            <option value="cherry">cherry</option>
+          </select>
+        </label>
+        <button class="primary" type="submit">Ask the yard</button>
+      </form>
+      <aside id="helper" hidden aria-label="STB Helper"></aside>
+      <section id="agreement" hidden></section>
+    </main>
+    <script type="module" src="guest-client.mjs"></script>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 // Local owner-operated D1 client. Only the selected revision crosses the process boundary.
-import { hash, braces, validate, confirmed, verifySubmission } from './wood-contract.mjs';
+import { hash, braces, validate, confirmed, verifySubmission, legalDecision, workPacket } from './wood-contract.mjs';
 import { alcove } from './alcove.mjs';
 import { blank, check, details, choices } from './model.mjs';
 import { randomUUID } from 'node:crypto';
@@ -126,14 +126,9 @@ async function run() {
   }
   const answer = read(2);
   validate(input, answer);
-  const partial = answer.status === 'PARTIAL_OFFER';
-  const validDecision = action => action === 'decline' ||
-    (action === 'accept-budget' && answer.status === 'SUPPORTABLE') ||
-    (action === 'acknowledge' && !partial && answer.status !== 'SUPPORTABLE') ||
-    (action === 'agree-both-spots-customer-work' && partial);
   if (command === 'decide') {
     const action = args[1];
-    requireThat(last.stage === 2 && args.length === 2 && validDecision(action), 'Decision blocked');
+    requireThat(last.stage === 2 && args.length === 2 && legalDecision(answer, action), 'Decision blocked');
     const decision = { revision, action, answerHash: hash(answer), requestHash: hash(input), at: now(), owner: 'User-1',
       agreedCustomerWork: action === 'agree-both-spots-customer-work' ? answer.unfinished : [] };
     record(3, decision, revision + ' · ' + action + ' · MODELED only. No order.');
@@ -142,25 +137,11 @@ async function run() {
   }
   requireThat(command === 'export' && args.length === 1 && last.stage === 3, 'Decision required before export');
   const decision = read(3);
-  requireThat(validDecision(decision.action) &&
+  requireThat(legalDecision(answer, decision.action) &&
     same(decision.agreedCustomerWork, decision.action === 'agree-both-spots-customer-work' ? answer.unfinished : []) &&
     decision.revision === revision && decision.answerHash === hash(answer) &&
     decision.requestHash === hash(input), 'Stale decision');
-  const { definition, provenance } = input;
-  const d = definition.demand;
-  const packet = { schema: 'user-1/work-package/v1', priceBasis: 'MODELED', simulated: true,
-    physicalRelease: false, input, answer, decision,
-    measurements: d.cutPackages ? { provenance, conflicts: [], datum: 'FROM_BASE',
-      parts: d.cutPackages.flatMap(g => g.parts) } : { provenance, conflicts: [], minimumParentIn: d.definedWorkpieceLengthIn,
-      parts: d.parts.map(p => ({ partId: p.partId, lengthIn: p.lengthIn, spotIn: p.features[0].xIn })) },
-    configuration: d.cutPackages ? { material: d.cutPackages[0].material,
-      method: 'Economy shelf strips', finish: 'Unresolved', fastening: d.itemLines } : { material: d.materialDemand, datum: d.lengthDatum, method: d.cutPlane,
-      finish: 'Unresolved', fastening: 'Unresolved' },
-    laborScope: { remainingCustomerWork: answer.unfinished ?? [], requested: d.requiredOps ?? ['CROSSCUT','SPOT_ON_LOCATION','MILL_LONGITUDINAL_PROFILE'], offered: partial ? answer.proposed.demand.requiredOps : answer.budget ? (answer.offeredOps ?? d.requiredOps) : [] },
-    exclusions: ['Through drilling','Finishing','Assembly','Delivery','Tax','Physical execution'],
-    unresolved: ['Finish','Fastening','Site fit','Physical admission',
-      ...(answer.allocations ? answer.limitations : []),
-      ...(!answer.budget || partial ? [answer.code, answer.explanation] : [])] };
+  const packet = workPacket(input, answer, decision);
   save(revision + '.packet.json', packet);
   console.log(revision + '.packet.json', 'MODELED', decision.action);
 }

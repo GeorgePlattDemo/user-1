@@ -387,3 +387,29 @@ progress {
   }
   a[href]::after { content: " (" attr(href) ")"; font-size: 12px; }
 }
+header nav a {
+  color: #143759;
+  background: white;
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+#guest { overflow-x: clip; }
+#guest label, #guest .check { display: block; margin: 8px 0 16px; }
+#guest button, #guest select, #guest input { min-height: 44px; }
+#guest .consequence { font-size: 32px; font-weight: 700; margin: 8px 0; }
+#guest .refusal {
+  background: var(--ds-refusal-bg);
+  color: var(--ds-refusal);
+  border: 1px solid var(--ds-refusal);
+  border-radius: var(--ds-radius);
+  padding: 16px;
+}
+#guest .mono { font-family: ui-monospace, monospace; font-weight: 700; }
+@media print {
+  #guest .refusal, #guest #consequence, #guest #helper { break-inside: avoid; border: 1px solid #000; }
+}

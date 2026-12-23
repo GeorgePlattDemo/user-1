@@ -126,3 +126,30 @@ export function verifySubmission(input) {
     : braces(jobId, revision, d.parts[0].lengthIn);
   requireThat(same(input, confirmed(expected, previousRequestHash, date)), 'Unrecognized wood definition');
 }
+
+export function legalDecision(answer, action) {
+  const partial = answer.status === 'PARTIAL_OFFER';
+  return action === 'decline' ||
+    (action === 'accept-budget' && answer.status === 'SUPPORTABLE') ||
+    (action === 'acknowledge' && !partial && answer.status !== 'SUPPORTABLE') ||
+    (action === 'agree-both-spots-customer-work' && partial);
+}
+
+export function workPacket(input, answer, decision) {
+  const { definition, provenance } = input;
+  const d = definition.demand;
+  const partial = answer.status === 'PARTIAL_OFFER';
+  return { schema: 'user-1/work-package/v1', priceBasis: 'MODELED', simulated: true,
+    physicalRelease: false, input, answer, decision,
+    measurements: d.cutPackages ? { provenance, conflicts: [], datum: 'FROM_BASE',
+      parts: d.cutPackages.flatMap(g => g.parts) } : { provenance, conflicts: [], minimumParentIn: d.definedWorkpieceLengthIn,
+      parts: d.parts.map(p => ({ partId: p.partId, lengthIn: p.lengthIn, spotIn: p.features[0].xIn })) },
+    configuration: d.cutPackages ? { material: d.cutPackages[0].material,
+      method: 'Economy shelf strips', finish: 'Unresolved', fastening: d.itemLines } : { material: d.materialDemand, datum: d.lengthDatum, method: d.cutPlane,
+      finish: 'Unresolved', fastening: 'Unresolved' },
+    laborScope: { remainingCustomerWork: answer.unfinished ?? [], requested: d.requiredOps ?? ['CROSSCUT','SPOT_ON_LOCATION','MILL_LONGITUDINAL_PROFILE'], offered: partial ? answer.proposed.demand.requiredOps : answer.budget ? (answer.offeredOps ?? d.requiredOps) : [] },
+    exclusions: ['Through drilling','Finishing','Assembly','Delivery','Tax','Physical execution'],
+    unresolved: ['Finish','Fastening','Site fit','Physical admission',
+      ...(answer.allocations ? answer.limitations : []),
+      ...(!answer.budget || partial ? [answer.code, answer.explanation] : [])] };
+}
