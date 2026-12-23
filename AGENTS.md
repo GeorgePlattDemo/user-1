@@ -1,6 +1,6 @@
 # User-1 operating instructions
 
-Apply Program’s common rules below to this repository. Archived repository instructions under 02-governance retain their original scope. The public README baseline is the original main commit 6965e6ddb8f8cc0d3e9ff6b3e038ff0dbce14be8, blob 61123513615d563cd810d79fb2286920b639e444.
+Apply Program’s common rules below to this repository. Archived repository instructions under 02-governance retain their original scope. The public README on main is blob 582028f429e751edd6db763f20b83c8fa56fc78e, the text from 774c775. The earlier baseline was commit 6965e6ddb8f8cc0d3e9ff6b3e038ff0dbce14be8, blob 61123513615d563cd810d79fb2286920b639e444.
 
 ## 1. Mandatory rules — identical in Program, System, and Store
 
