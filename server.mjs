@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { verifySubmission, validate, hash } from "./04-home/wood-contract.mjs";
 import { requestFor, checkReply } from "./04-home/window-request.mjs";
 
 const route = "/v1/home-1/window-budget";
@@ -32,7 +33,54 @@ function sample(job) {
     job.services.length === 1, job.catalogHash ? job : null));
 }
 
-export function homeServer(origin, token, transport = fetch) {
+const woodPath = "/v1/home-1/wood-budget";
+
+async function woodBudget(req, send, transport, token) {
+  if (!token) return send(503, { status: "UNRESOLVED", reason: "Wood service unavailable" });
+  let input, body;
+  try {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 32768) return send(413);
+      chunks.push(chunk);
+    }
+    body = Buffer.concat(chunks);
+    input = JSON.parse(body.toString());
+    if (!body.equals(Buffer.from(JSON.stringify(input)))) return send(400);
+    verifySubmission(input);
+  } catch { return send(400); }
+  const requestHash = hash(input);
+  const unresolved = {
+    status: "UNRESOLVED", source: "User-1", requestHash,
+    jobId: input.definition.manifest.jobId, revision: input.definition.manifest.revision,
+    reason: "No verified Store answer. Retry this revision.",
+  };
+  try {
+    const response = await transport("http://store-one.railway.internal:8080" + woodPath, {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(4500), body,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token,
+        "X-Wood-Request": requestHash },
+    });
+    if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("application/json"))
+      return send(502, unresolved);
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > 1048576) return send(502, unresolved);
+      chunks.push(chunk);
+    }
+    const answer = JSON.parse(Buffer.concat(chunks).toString());
+    validate(input, answer);
+    return send(200, answer);
+  } catch { return send(502, unresolved); }
+}
+
+export function homeServer(origin, token, transport = fetch, woodToken = null) {
+  if (woodToken !== null && (woodToken === token || !/^[a-f0-9]{64}$/.test(woodToken)))
+    throw Error("Invalid wood credential");
   if (!/^https:\/\/[a-z0-9.-]+$/.test(origin) || !/^[0-9a-f]{64}$/.test(token)) throw Error("Missing Project One settings");
   return createServer(async (req, res) => {
     function send(code, data = {}, type = "application/json") {
@@ -49,9 +97,10 @@ export function homeServer(origin, token, transport = fetch) {
       const asset = assets.get(path === "/" ? "/index.html" : path);
       return asset ? send(200, asset[1], asset[0]) : send(404);
     }
-    if (req.url !== route || req.method !== "POST") return send(405);
+    if (![route, woodPath].includes(req.url) || req.method !== "POST") return send(405);
     if (req.headers.origin !== origin) return send(403);
     if (req.headers["content-type"] !== "application/json") return send(415);
+    if (req.url === woodPath) return woodBudget(req, send, transport, woodToken);
     let job;
     try {
       const chunks = [];
@@ -78,5 +127,5 @@ export function homeServer(origin, token, transport = fetch) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  homeServer(process.env.PUBLIC_ORIGIN, process.env.WINDOW_TOKEN).listen(Number(process.env.PORT), "::");
+  homeServer(process.env.PUBLIC_ORIGIN, process.env.WINDOW_TOKEN, fetch, process.env.WOOD_TOKEN).listen(Number(process.env.PORT), "::");
 }

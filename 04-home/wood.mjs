@@ -1,13 +1,13 @@
 // Local owner-operated D1 client. Only the selected revision crosses the process boundary.
-import { alcove, reference } from './alcove.mjs';
+import { hash, braces, validate, confirmed, verifySubmission } from './wood-contract.mjs';
+import { alcove } from './alcove.mjs';
 import { blank, check, details, choices } from './model.mjs';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, renameSync, mkdirSync, rmdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual as same } from 'node:util';
 
-const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const now = () => new Date().toISOString();
 function requireThat(ok, message) { if (!ok) throw Error(message); }
 const [command, folder, ...args] = process.argv.slice(2);
@@ -18,97 +18,7 @@ function save(name, value) {
   writeFileSync(path(name), JSON.stringify(value, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
 }
 
-function braces(jobId, revision, lengthIn) {
-  requireThat(Number.isFinite(lengthIn) && lengthIn > 0, 'Explicit positive length in inches required');
-  const parts = [1, 2].map(n => ({
-    partId: 'PART-' + n, lengthIn,
-    features: [{ featureId: 'SPOT-' + n, kind: 'SPOT_ON_LOCATION', xIn: lengthIn / 2,
-      locationRule: 'CENTERED_ON_PART', acrossWidthRule: 'CENTERED_ON_WIDE_FACE' }],
-  }));
-  return {
-    requestType: 'USER_DEFINED_BOARD_V1', requestId: jobId + '-' + revision,
-    demand: { title: 'Braces', configurationId: jobId, configurationVersion: revision,
-      classId: 'user_defined_board', materialDemand: { species: 'spf', form: 'board', nominalT: 2, nominalW: 4 },
-      definedWorkpieceLengthIn: 60, requiredOps: ['MITER_LIMITED', 'SPOT_ON_LOCATION'],
-      sawAngleDeg: 30, cutPlane: 'miter-face', datumCMethod: 'REFERENCE_CUT',
-      endRelation: 'parallel', lengthDatum: 'long-long-outer-edge',
-      declaredSawCuts: parts.length + 1, declaredSpotCount: parts.length, unresolvedConditions: [], parts },
-    manifest: { jobId, revision, boardPartIds: parts.map(p => p.partId), sheetPackageIds: [],
-      featureIds: parts.flatMap(p => p.features.map(f => f.featureId)), items: [], unresolvedRequirements: [] },
-  };
-}
-
-function validate(input, answer) {
-  const { definition: d } = input;
-  requireThat(answer.schema === 'store-one/wood-budget/v1' && answer.supplier === 'store-one-reference' &&
-    answer.priceBasis === 'MODELED' && answer.simulated === true && answer.physicalRelease === false &&
-    answer.requestHash === hash(input) && d.manifest.jobId === answer.jobId &&
-    d.manifest.revision === answer.revision && Number.isFinite(Date.parse(answer.evaluatedAt)) &&
-    ['catalogHash','stockHash','envelopeHash'].every(k => /^sha256:[a-f0-9]{64}$/.test(answer.pins[k])),
-    'Stale or unattributed Store reply');
-  const partial = answer.status === 'PARTIAL_OFFER';
-  if (partial) {
-    const expected = structuredClone(d);
-    const remaining = expected.demand.parts.map(part => ({
-      partId: part.partId, feature: part.features[0],
-    }));
-    for (const part of expected.demand.parts) part.features = [];
-    expected.demand.declaredSpotCount = 0;
-    expected.demand.requiredOps = ['MITER_LIMITED'];
-    expected.manifest.featureIds = [];
-    requireThat(answer.code === 'PARTIAL_OFFER_REQUIRES_AGREEMENT' && answer.explanation &&
-      answer.remedy && same(expected, answer.proposed) &&
-      answer.unfinished.every(row => row.responsible === 'Customer' && row.task) &&
-      same(remaining, answer.unfinished.map(({ partId, feature }) => ({ partId, feature }))),
-      'Partial scope mismatch');
-  } else if (answer.status !== 'SUPPORTABLE') {
-    requireThat(['REFUSED','UNAVAILABLE','UNRESOLVED'].includes(answer.status) && answer.code &&
-      answer.remedy && answer.explanation && !answer.budget, 'Invalid hold');
-    return;
-  }
-  const { material: m, manufacturing: a, budget: q } = answer;
-  if (d.requestType === 'CUT_PACKAGE_V1') {
-    const parts = d.manifest.boardPartIds.slice().sort();
-    const ops = ['CROSSCUT', 'SPOT_ON_LOCATION', 'MILL_LONGITUDINAL_PROFILE'];
-    requireThat(!partial && answer.manufacturingEdition?.name === 'SELECT-1' &&
-      /^[a-f0-9]{64}$/.test(answer.manufacturingEdition.hash) &&
-      same(answer.offeredOps.slice().sort(), ops.sort()) && a.model.measured === false &&
-      a.seconds > 0 && a.optimization.searchComplete && a.seconds === a.time.totalSeconds &&
-      same(a.coverage.boardPartIds, parts) && same(a.components.map(c => c.partId).sort(), parts) &&
-      same(a.parents.flatMap(p => p.partIds).sort(), parts) &&
-      new Set(a.parents.map(p => p.parentId)).size === a.parents.length &&
-      same(a.coverage.itemLineIds, d.manifest.items.map(x => x.lineId).sort()) &&
-      same(a.coverage.featureIds, d.manifest.featureIds.slice().sort()) &&
-      same(a.operations.filter(e => e.coverage).map(e => e.featureId).sort(), a.coverage.featureIds) &&
-      same(answer.allocations.map(x => x.kind), ['boards','hardware']), 'Incomplete package coverage');
-    for (const { kind, studySku, answer: receipt } of answer.allocations) {
-      const [line] = receipt.lines;
-      const qty = kind === 'boards' ? a.parents.length : d.manifest.items[0].qty;
-      const cost = kind === 'boards' ? q.materialCents : q.hardwareCents;
-      requireThat(receipt.status === 'SUPPORTABLE' && receipt.jobId === answer.jobId &&
-        receipt.revisionId === answer.revision && receipt.priceBasis === 'MODELED' &&
-        ['catalogHash','stockHash','envelopeHash'].every(k => receipt[k] === answer.pins[k]) &&
-        receipt.lines.length === 1 && line.kind === 'material' && line.qty === qty &&
-        (kind !== 'boards' || a.parents.every(p => p.storeSku === studySku)) &&
-        line.lineTotalUsd === receipt.totalUsd && cost === Math.round(receipt.totalUsd * 100) &&
-        cost === Math.round(line.unitPriceUsd * 100) * qty, 'Unattributed package allocation');
-    }
-    requireThat(q.machineCents === a.studyOnly.hourlyCents &&
-      Object.values(q).every(v => Number.isSafeInteger(v) && v >= 0) &&
-      q.totalCents === q.materialCents + q.hardwareCents + q.machineCents, 'Inconsistent Store total');
-    return;
-  }
-  requireThat(m.status === 'SUPPORTABLE' && m.jobId === answer.jobId && m.revisionId === answer.revision &&
-    m.priceBasis === 'MODELED' && ['catalogHash','stockHash','envelopeHash'].every(k => m[k] === answer.pins[k]) &&
-    m.lines.length === 1 && m.lines[0].qty === 1 && m.lines[0].kind === 'material' &&
-    a.model.measured === false && a.seconds > 0 &&
-    same(a.coverage.boardPartIds, d.manifest.boardPartIds.slice().sort()) &&
-    same(a.coverage.featureIds, partial ? [] : d.manifest.featureIds.slice().sort()) &&
-    q.materialCents === Math.round(m.totalUsd * 100) && q.machineCents === a.studyOnly.hourlyCents &&
-    q.totalCents === q.materialCents + q.machineCents, 'Incomplete or inconsistent Store evidence');
-}
-
-function run() {
+async function run() {
   const create = ['start','alcove'].includes(command);
   const home = create ? blank() : check(load('home.json'));
   const events = home.activity;
@@ -165,24 +75,41 @@ function run() {
       definition = braces(jobId, next, length);
       note = next + ' · two ' + length + ' in SPF 2×4 braces, 30° parallel face miters, centered spots';
     }
-    const input = { schema: 'user-1/wood/v1', definition, provenance: {
-      ...(isAlcove ? { sourceReference: reference, datum: 'FROM_BASE', rule: 'DERIVED_FROM_SHELF_ELEVATION' } : {}),
-      source: 'User-1', status: 'Confirmed', date: now(), confidence: 'Owner declaration, not field measured',
-      covers: ['measurements','operations','material','datum'], definitionHash: hash(definition),
-      previousRequestHash: prior ? hash(prior) : null } };
+    const input = confirmed(definition, prior ? hash(prior) : null, now());
     record(1, input, note, basis + 1);
     console.log(note);
     return;
   }
   requireThat(args[0] === revision && last?.basis === basis, 'Stale revision');
   const input = read(1);
-  if (command === 'ask') {
+  if (command === 'ask' || command === 'ask-http') {
     requireThat(last.stage === 1 && args.length === 2, 'Submit only a new confirmed revision');
-    const result = spawnSync(process.execPath, [resolve(args[1])],
-      { input: JSON.stringify(input), encoding: 'utf8', timeout: 30000, maxBuffer: 8_000_000 });
-    requireThat(result.status === 0, 'Store failed. No answer recorded. ' + (result.stderr || result.error));
-    const answer = JSON.parse(result.stdout);
-    validate(input, answer);
+    let answer;
+    if (command === 'ask-http') {
+      verifySubmission(input);
+      const origin = process.env.PUBLIC_ORIGIN;
+      const target = args[1];
+      requireThat(/^https:\/\/[a-z0-9.-]+$/.test(origin) &&
+        (target === origin || /^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/.test(target)),
+        'Use the configured User-1 origin or a local verification server');
+      try {
+        const response = await fetch(target + '/v1/home-1/wood-budget', {
+          method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+          body: JSON.stringify(input), redirect: 'error', signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) throw Error('HTTP ' + response.status);
+        answer = await response.json();
+        validate(input, answer);
+      } catch {
+        throw Error('UNRESOLVED · No verified Store response. No answer recorded. Retry this revision.');
+      }
+    } else {
+      const result = spawnSync(process.execPath, [resolve(args[1])],
+        { input: JSON.stringify(input), encoding: 'utf8', timeout: 30000, maxBuffer: 8_000_000 });
+      requireThat(result.status === 0, 'Store failed. No answer recorded. ' + (result.stderr || result.error));
+      answer = JSON.parse(result.stdout);
+      validate(input, answer);
+    }
     const note = 'SIMULATED · MODELED · ' + revision + ' · ' + answer.status + ' · ' +
       (answer.budget ? answer.budget.totalCents + ' cents' : [answer.code, answer.explanation, answer.remedy].join(' · '));
     record(2, answer, note);
@@ -242,7 +169,7 @@ try {
   requireThat(folder, 'A dedicated D1 record directory is required');
   if (['start','alcove'].includes(command)) mkdirSync(dir, { mode: 0o700 });
   mkdirSync(path('.lock'));
-  try { run(); } finally { rmdirSync(path('.lock')); }
+  try { await run(); } finally { rmdirSync(path('.lock')); }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
