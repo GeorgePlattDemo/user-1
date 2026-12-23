@@ -9,9 +9,10 @@
   <body>
     <header>
       <div><strong>Scan-to-Build</strong> <span>/ User-1</span></div>
-      <nav>
+      <nav aria-label="Sections">
         <button id="home">My home</button><button id="table">My projects</button
-        ><button id="lib">Project library</button>
+        ><button id="lib">Project library</button
+        ><button id="helper" aria-pressed="false">Show STB Helper</button>
       </nav>
     </header>
     <main>
@@ -31,12 +32,7 @@
       <div class="tools">
         <button id="export">Export full record</button
         ><button id="import">Import a copy</button
-        ><input type="file" id="upload" accept=".json" hidden /><button
-          id="helper"
-          aria-pressed="false"
-        >
-          Show STB Helper
-        </button>
+        ><input type="file" id="upload" accept=".json" hidden />
       </div>
       <p role="status" id="message"></p>
       <aside id="guide" hidden></aside>
