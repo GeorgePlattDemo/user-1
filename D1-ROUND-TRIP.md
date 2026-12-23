@@ -1,8 +1,10 @@
 # D1 — User-1 ↔ Store One round trip
 
-Definition out, answer/refusal back, decision recorded, packet exported. Demonstrated with braces and alcove.
+Definition out, answer/refusal back, decision recorded, packet exported. Cases include braces and alcove.
 
-**Status.** UNVERIFIED. No end-to-end test currently exercises a definition leaving User-1, receiving a structured answer or refusal from Store One, recording the decision, and exporting the packet for the braces or alcove examples. The windows pilot is the nearest existing partial exercise and is offline or loopback only.
+**Status.** [D1.1](D1.1.md) exercises local modeled braces budgets, revisions, a simulated cut-only offer and illustrative alcove refusals. Pine pricing and browser integration remain unverified.
+
+The fictional windows pilot supports static offline use, a designated loopback pair and a hosted same-origin route through User-1 to private Store One. See [verification](05-verification/README.md). This describes implemented routes, without making a deployment claim.
 
 ## Required sequence
 
@@ -13,6 +15,6 @@ Definition out, answer/refusal back, decision recorded, packet exported. Demonst
 
 All prices remain MODELED. No physical execution.
 
-**What would verify it.** A scripted test that sends a fixed braces definition, receives a refusal or partial offer using the shared reason codes, records the decision, and produces an export whose contents match the required package format. Currently absent.
+**Verification.** A scripted test that sends a fixed braces definition, receives a refusal or partial offer using the shared reason codes, records the decision, and produces an export whose contents match the required package format. Run both integration scripts in D1.1.
 
-See [B1-GUEST-PLAY.md](B1-GUEST-PLAY.md) and Store One [C2-ANSWER-ENGINE.md](https://github.com/GeorgePlattDemo/store-one/blob/temp-a1-readme/C2-ANSWER-ENGINE.md).
+See [B1-GUEST-PLAY.md](B1-GUEST-PLAY.md) and Store One [C2-ANSWER-ENGINE.md](https://github.com/GeorgePlattDemo/store-one/blob/main/C2-ANSWER-ENGINE.md).

@@ -1,11 +1,11 @@
 # D4 — Final report
 
-Campaign work on User-1 (main) and Store One (temporary branch `temp-a1-readme`).
+Campaign snapshot before D1.1. Store One campaign changes reached main through [PR #10](https://github.com/GeorgePlattDemo/store-one/pull/10).
 
 ## What was built per phase
 
 **Phase A**
-- A1: READMEs rebuilt around review-sequence table, authority statement, honest status labels, required links. (User-1 on main; Store One on temp branch because main is protected.)
+- A1: READMEs rebuilt around review-sequence table, authority statement, honest status labels, required links.
 - A2: NARRATIVE.md in both — human/yard journey first, established vs unproven.
 - A3: STATUS-AND-REFUSALS.md in both — shared status vocabulary and reason codes; cross-linked to existing DEFINITIONS.md.
 - A4: DESIGN-SYSTEM.md in both — tokens, components, refusal block, empty state. Rendered HTML examples TODO.
@@ -13,7 +13,7 @@ Campaign work on User-1 (main) and Store One (temporary branch `temp-a1-readme`)
 **Phase B (User-1)**
 - B1–B6: Documented against existing surfaces. Guest play, selective intake, home record, fenced Helper, windows package, general export. Used only existing modeled stock figures where cited. Interactive implementations left as explicit TODOs.
 
-**Phase C (Store One, temp branch)**
+**Phase C (Store One)**
 - C1–C5: Documented yard onboarding, answer engine, follow-one-job (braces), inventory/capability, records. All prices labeled MODELED. No invented times or capabilities.
 
 **Phase D**
@@ -43,7 +43,6 @@ What would verify: the TODOs listed in each B/C/D file, plus owner-approved enve
 - Align or map the existing model.mjs statuses to the campaign vocabulary.
 - Approve final design-system tokens and rendered examples.
 - Approve machine envelope limits and time model (or leave them Unresolved).
-- Decide whether to merge the Store One temporary branch or continue on it.
 - Confirm confidence scale and exact selective-intake question order.
 
 No summary claim is made that is not backed by a committed file.
