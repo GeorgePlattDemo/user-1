@@ -2,7 +2,7 @@
 
 No account, no intake. Land → pick a wood project → change dimensions or species → see modeled price change or refusal with reason.
 
-**Status.** The interactive surface that recalculates on change is not yet implemented in this repository. The flow below is the required behavior. Worked examples distinguish the Store One study inventory from simulated runtime budgets. All prices and availability are MODELED. No customer outcomes are claimed.
+**Status.** [Guest play](04-home/guest.html) sends a braces length or an alcove elevation and species through the local wood route and renders that response. No account and no home record. The page does not contain prices. The figures below are the study narrative for the same definitions.
 
 Demonstration owner/property remains User-1 / Home-1 (fictional).
 
@@ -42,6 +42,6 @@ A partial offer (cut only, spot unfinished) would use `PARTIAL_OFFER_REQUIRES_AG
 
 The illustrative economy insert uses select 1×8 boards. The base edition refuses missing boards. The [SELECT-1 exercise](D1.2.md) returns a modeled $411.92 at both 65 and 66 inches and refuses cherry machining under a declared yard restriction. Scribing, finish, final drilling, hardware fit and installation remain open.
 
-**TODO.** Implement the interactive guest controls that read the modeled inventory edition, recompute on dimension/species change, and render the refusal block. Missing evidence: approved component markup from the design system and a verified mapping from finished geometry to parent stock without inventing waste or machine time.
+**TODO.** One-question intake, the cross-project sill test, and a printable work-package page are still not on this screen. Guest play records a decision only for the answer just returned.
 
 See also [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) and [01-definitions/STATUS-AND-REFUSALS.md](01-definitions/STATUS-AND-REFUSALS.md).
