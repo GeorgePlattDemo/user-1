@@ -33,3 +33,6 @@ The home record contains no credentials, Store adapter or purchase control suppl
 Use the [intake guide](../06-custody/intake.html) alongside the home record. The [Custody Chain](../06-custody/README.md) explains the table and the scope of each entry. A row represents one activated project with its trade, so two windows projects retain separate histories. Open any cell to add a local note. Turn on STB Helper before opening the cell for the corresponding guidance. No action in these panels advances a System trail.
 
 An earlier v1 record opens with an empty activity archive. Saving or exporting uses v2. Older versions of the application cannot read a v2 export. Keep a backup before upgrading.
+
+The dated notes for the disclosure boundary, entity facts, and the one utility comparison are [STATUS-2026-12-23.md](STATUS-2026-12-23.md) and [CONTINUITY.md](CONTINUITY.md). They do not change the steps above.
+

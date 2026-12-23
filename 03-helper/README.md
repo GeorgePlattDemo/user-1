@@ -4,6 +4,9 @@ The current guide uses local prompts selected by the page and intake section. It
 
 Local trade guidance for the fenced helper lives in the [skills library](../skills/README.md). It is zero-token by default, loaded only for the relevant section, and produces Interpreted proposals only.
 
+The 23 December home increment is indexed in [the home status](../04-home/STATUS-2026-12-23.md). The helper still does not send the record or accept a quote. The unimplemented months are in [CONTINUITY.md](../04-home/CONTINUITY.md).
+
+
 ## Design for additional projects
 
 A future helper request should identify the owner session, project, stage, current revision, purpose and permitted evidence references. A separate permission check must restrict both retrieval and output to that scope. Show the exact data proposed for any external model before consent. A whole-home request must enumerate permitted projects. Never send an entire record by default. Refuse stale, revoked or mismatched access even when an answer is cached.
