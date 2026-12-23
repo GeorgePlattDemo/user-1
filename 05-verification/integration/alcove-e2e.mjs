@@ -87,8 +87,8 @@ try {
     }
     assert.equal(answer.budget.totalCents,costs.boards+costs.hardware+audit.hourlyCents);
     console.log('PASS MODELED',rev,plan.components.length,'parts',plan.time.totalSeconds,'s',answer.budget,'packet verified');
-    if (process.argv.includes('--compare-zero') && answer.budget.totalCents !== 37627) {
-      console.log('FAIL MODELED historical comparison',rev,'expected 37627 cents, observed',answer.budget.totalCents);
+    if (process.argv.some(arg => ['--historical-price-comparison','--compare-zero'].includes(arg)) && answer.budget.totalCents !== 37627) {
+      console.log('DIFFERENT MODELED historical comparison (informational)',rev,'expected 37627 cents, observed',answer.budget.totalCents);
       process.exitCode = 1;
     }
   }
