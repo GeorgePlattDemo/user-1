@@ -44,7 +44,7 @@ Use both main checkouts. The following two processes have no build-time dependen
    A failed exchange clears the current price. Restart the exercise for a new baseline.
 
 Only this exact loopback origin enables requests to the Store One consumer on port 8092.
-Other origins retain the offline exercise. No automatic fallback, owner record transfer,
+Other static origins retain the offline exercise. For the hosted server see Project One hosting below. No automatic fallback, owner record transfer,
 live model, provider verification, production System route or ordering is enabled.
 The optional Helper gives local guidance. Both paths use the same request and receipt checks.
 

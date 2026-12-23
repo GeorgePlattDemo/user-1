@@ -2,7 +2,7 @@
 
 Load EagleView-type report (illustrative data labeled) → sizing/exposure explained plainly → configure → windows + labor written package, emailable outbound for quotes, exclusions and unresolved items explicit.
 
-**Status.** Existing files (`04-home/window-pilot.json`, `window-pilot.mjs`, verification scripts) provide an offline exercise with a fictional sample. The sample assumes vinyl inserts. Binder page 47 and an amendment disagree at W-014; the disagreement remains visible. Changing method or frame suppresses the sample budget. No live AI, no order path, no installer acceptance.
+**Status.** Existing files (`04-home/window-pilot.json`, `window-pilot.mjs`, verification scripts) use a fictional sample offline, on the designated loopback pair or through the hosted User-1 server to private Store One. The hosted route requires explicit configuration and does not fall back to an offline budget. The sample assumes vinyl inserts. Binder page 47 and an amendment disagree at W-014; the disagreement remains visible. Changing method or frame suppresses the sample budget. No live AI, no order path, no installer acceptance.
 
 All pricing and field-return figures in the pilot are ILLUSTRATIVE or MODELED. They are not evidence of real quotes.
 
