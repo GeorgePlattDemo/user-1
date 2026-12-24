@@ -42,7 +42,9 @@ test('unconfirmed fan-out sends nothing, and a confirmed package omits the rest 
   const cancelled = await (await post(server, '/v1/home-1/fanout', { action: 'cancel' })).json();
   assert.equal(cancelled.transmitted, false);
   assert.equal(bodies.length, 0);
-  const preview = await (await post(server, '/v1/home-1/fanout', { action: 'preview', packageIds: ['home-1:0'] })).json();
+  const preview = await (await post(server, '/v1/home-1/fanout', {
+    action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full', 'yard-quote'],
+  })).json();
   assert.equal(preview.transmitted, false);
   assert.equal(bodies.length, 0);
   const wire = JSON.stringify(preview.wire);
@@ -55,12 +57,14 @@ test('unconfirmed fan-out sends nothing, and a confirmed package omits the rest 
   assert.equal(preview.wire.twin, undefined);
   const stale = await (await post(server, '/v1/home-1/fanout', {
     action: 'confirm', token: preview.token, packageIds: preview.packageIds,
+    targetNodeIds: preview.targetNodeIds,
     revisions: preview.revisions.map((row) => ({ ...row, revision: '0'.repeat(64) })),
   })).json();
   assert.equal(stale.error, 'REVISION_STALE');
   assert.equal(bodies.length, 0);
   const sent = await (await post(server, '/v1/home-1/fanout', {
-    action: 'confirm', token: preview.token, packageIds: preview.packageIds, revisions: preview.revisions,
+    action: 'confirm', token: preview.token, packageIds: preview.packageIds,
+    targetNodeIds: preview.targetNodeIds, revisions: preview.revisions,
   })).json();
   assert.equal(sent.transmitted, true);
   assert.equal(bodies.length, 2);

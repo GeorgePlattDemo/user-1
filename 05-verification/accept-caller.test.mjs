@@ -51,7 +51,9 @@ test('accept sends the held disclosed revision and rejects a receipt that does n
     };
   });
   t.after(() => server.close());
-  const preview = await (await post(server, '/v1/home-1/fanout', { action: 'preview', packageIds: ['home-1:0'] })).json();
+  const preview = await (await post(server, '/v1/home-1/fanout', {
+    action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
+  })).json();
   assert.equal(preview.transmitted, false);
   assert.notEqual(preview.revisions[0].revision, preview.disclosedRevisions[0].revision);
   const accepted = await (await post(server, '/v1/home-1/accept', {
@@ -84,7 +86,9 @@ test('a changed record or an expired preview does not call a yard', async (t) =>
     return { ok: true, status: 200, json: async () => ({}) };
   });
   t.after(() => server.close());
-  const preview = await (await post(server, '/v1/home-1/fanout', { action: 'preview', packageIds: ['home-1:0'] })).json();
+  const preview = await (await post(server, '/v1/home-1/fanout', {
+    action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
+  })).json();
   const moved = await (await post(server, '/v1/home-1/twin/room', {
     room: { id: 'room-living', name: 'Living room', lengthIn: 200, widthIn: 168, heightIn: 96 },
   })).json();
@@ -95,7 +99,9 @@ test('a changed record or an expired preview does not call a yard', async (t) =>
   assert.equal(stale.error, 'REVISION_STALE');
   assert.equal(stale.transmitted, false);
   assert.equal(bodies.length, 0);
-  const fresh = await (await post(server, '/v1/home-1/fanout', { action: 'preview', packageIds: ['home-1:0'] })).json();
+  const fresh = await (await post(server, '/v1/home-1/fanout', {
+    action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
+  })).json();
   const realNow = Date.now;
   Date.now = () => realNow() + 16 * 60 * 1000;
   try {
@@ -111,6 +117,7 @@ test('a changed record or an expired preview does not call a yard', async (t) =>
   const unknown = await post(server, '/v1/home-1/accept', {
     token: fresh.token, nodeId: 'yard-missing', packageId: 'home-1:0', revision: fresh.revisions[0].revision,
   });
-  assert.equal(unknown.status, 404);
+  assert.equal(unknown.status, 409);
+  assert.equal((await unknown.json()).error, 'TARGET_YARD');
   assert.equal(bodies.length, 0);
 });

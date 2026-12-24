@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { verifySubmission, validate, hash } from "./04-home/wood-contract.mjs";
 import { guestInput, guestPacket } from "./04-home/guest-play.mjs";
 import { requestFor, checkReply } from "./04-home/window-request.mjs";
@@ -142,17 +142,38 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
   function nodeList() {
     return options.nodes?.length ? options.nodes : loadConfiguredNodes();
   }
+  function chosenNodes(targetNodeIds) {
+    if (!Array.isArray(targetNodeIds) || targetNodeIds.length === 0) return null;
+    if (targetNodeIds.some((id) => typeof id !== "string" || id.length === 0)) return null;
+    if (new Set(targetNodeIds).size !== targetNodeIds.length) return null;
+    const known = nodeList();
+    const chosen = targetNodeIds.map((id) => known.find((node) => node.nodeId === id));
+    if (chosen.some((node) => !node)) return null;
+    return chosen.slice().sort((a, b) => a.nodeId < b.nodeId ? -1 : 1);
+  }
+  function digestFor(revisions, targetNodeIds) {
+    return createHash("sha256").update(JSON.stringify({ revisions, targetNodeIds })).digest("hex");
+  }
   const pending = new Map();
-  function previewFor(ownerId, packageIds) {
+  function previewFor(ownerId, packageIds, targetNodeIds) {
     const preview = buildPreview(twin.export(ownerId, contracts), packageIds);
-    if (!packageIds?.length || preview.missing.length) return { ...preview, token: null, expiresAt: null, transmitted: false };
+    const nodes = chosenNodes(targetNodeIds);
+    const yards = nodes ? nodes.map((node) => ({ nodeId: node.nodeId, displayName: node.displayName || node.nodeId })) : [];
+    const ids = yards.map((yard) => yard.nodeId);
+    if (!packageIds?.length || preview.missing.length || !nodes) {
+      return {
+        ...preview, token: null, expiresAt: null, transmitted: false, targetNodeIds: ids, yards,
+        ...(packageIds?.length && !preview.missing.length && !nodes ? { error: "TARGET_YARDS_REQUIRED" } : {}),
+      };
+    }
     const token = randomBytes(16).toString("hex");
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    const previewDigest = digestFor(preview.revisions, ids);
     pending.set(token, {
       ownerId, packageIds: preview.packageIds, revisions: preview.revisions,
-      disclosedRevisions: preview.disclosedRevisions, expiresAt,
+      disclosedRevisions: preview.disclosedRevisions, expiresAt, targetNodeIds: ids, previewDigest,
     });
-    return { ...preview, token, expiresAt, transmitted: false };
+    return { ...preview, token, expiresAt, transmitted: false, targetNodeIds: ids, yards, previewDigest };
   }
   const server = createServer(async (req, res) => {
     function send(code, data = {}, type = "application/json") {
@@ -247,15 +268,20 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
             return send(200, { transmitted: false, cancelled: true });
           }
           const packageIds = Array.isArray(message.packageIds) ? message.packageIds : [];
-          if (message.action !== "confirm") return send(200, previewFor(ownerId, packageIds));
+          if (message.action !== "confirm") return send(200, previewFor(ownerId, packageIds, message.targetNodeIds));
           const held = pending.get(message.token);
           if (!held || held.ownerId !== ownerId) return send(409, { error: "PREVIEW_REQUIRED", transmitted: false });
           if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });
+          const nodes = chosenNodes(message.targetNodeIds);
+          if (!nodes) return send(409, { error: "TARGET_YARDS_REQUIRED", transmitted: false });
+          const ids = nodes.map((node) => node.nodeId);
+          if (JSON.stringify(ids) !== JSON.stringify(held.targetNodeIds)) return send(409, { error: "REVISION_STALE", transmitted: false });
           const preview = buildPreview(twin.export(ownerId, contracts), held.packageIds);
           if (!sameRevisions(held.revisions, preview.revisions) || !sameRevisions(message.revisions, preview.revisions)) {
             return send(409, { error: "REVISION_STALE", transmitted: false });
           }
-          const comparison = await fanOutWorkPackage(preview.wire, { nodes: nodeList(), selectProfile: message.selectProfile === true, transport });
+          if (digestFor(preview.revisions, ids) !== held.previewDigest) return send(409, { error: "REVISION_STALE", transmitted: false });
+          const comparison = await fanOutWorkPackage(preview.wire, { nodes, selectProfile: message.selectProfile === true, transport });
           return send(200, {
             ...comparison, transmitted: true,
             disclosure: { bytes: preview.bytes, packageIds: preview.packageIds, revisions: preview.revisions },
@@ -268,6 +294,7 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
           if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });
           const fresh = buildPreview(twin.export(ownerId, contracts), held.packageIds);
           if (!sameRevisions(held.revisions, fresh.revisions)) return send(409, { error: "REVISION_STALE", transmitted: false });
+          if (!held.targetNodeIds?.includes(message.nodeId)) return send(409, { error: "TARGET_YARD", transmitted: false });
           const nodes = nodeList();
           const node = nodes.find((item) => item.nodeId === message.nodeId);
           if (!node) return send(404, { error: "UNKNOWN_NODE", transmitted: false });
@@ -301,7 +328,7 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
             const exported = twin.export(message.ownerId || owner, contracts);
             return exported.packages.map((pkg) => ({ packageId: pkg.packageId, kind: pkg.kind, ...validateWorkPackage(pkg, contracts) }));
           },
-          fanout_store_quotes: async (args) => previewFor(message.ownerId || owner, args.packageIds || []),
+          fanout_store_quotes: async (args) => previewFor(message.ownerId || owner, args.packageIds || [], args.targetNodeIds),
           review_utility_bill: () => reviewBills(twin.ensure(message.ownerId || owner).utility || []),
           accept_node_offer: async () => ({ transmitted: false, error: "OWNER_CONFIRMATION_REQUIRED", purchase: false }),
           export_work_package: () => twin.export(message.ownerId || owner, contracts),
