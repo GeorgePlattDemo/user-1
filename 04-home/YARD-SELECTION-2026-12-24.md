@@ -6,6 +6,6 @@ Confirm no longer calls every configured yard. Preview takes `targetNodeIds`. It
 
 Accept is refused with `TARGET_YARD` and `transmitted: false` when the yard was not in that preview. An id that is not selected is no longer `UNKNOWN_NODE`. `UNKNOWN_NODE` remains for a selected id that has no configured base URL.
 
-The intake page still sends preview and confirm without a yard list, so those requests are refused. There is no yard picker. That is a later interface, not this change.
+The Live Greensboro intake panel lists the configured yards as checkboxes. None are checked until the owner checks them. Preview and confirm send those ids. If none are checked, the panel says "Choose at least one yard. Nothing was sent." The helper asks which yards when the instruction names none. It does not fill in every configured yard.
 
 The cluster still asks all four yards by name, and also asks `yard-full` and `yard-cut` alone. The four-yard answers are unchanged: full-cell brace 1431 cents, cut yard `OPERATION_NOT_REGISTERED`, quote-only `ADMIN_HOLD`, service yard `SERVICE_UNSUPPORTED` for the brace.

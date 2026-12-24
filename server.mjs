@@ -196,6 +196,12 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
       if (loopbackPage(req) || sameOrigin()) return true;
       return req.headers.origin === origin && req.headers.authorization === "Bearer " + token;
     }
+    if (path === "/v1/home-1/yards" && (req.method === "GET" || req.method === "HEAD")) {
+      if (!twinAllowed()) return send(403);
+      return send(200, {
+        yards: nodeList().map((node) => ({ nodeId: node.nodeId, displayName: node.displayName || node.nodeId })),
+      });
+    }
     if (path === "/v1/home-1/twin" && (req.method === "GET" || req.method === "HEAD")) {
       if (!twinAllowed()) return send(403);
       return send(200, twin.ensure(owner));
@@ -328,7 +334,17 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
             const exported = twin.export(message.ownerId || owner, contracts);
             return exported.packages.map((pkg) => ({ packageId: pkg.packageId, kind: pkg.kind, ...validateWorkPackage(pkg, contracts) }));
           },
-          fanout_store_quotes: async (args) => previewFor(message.ownerId || owner, args.packageIds || [], args.targetNodeIds),
+          fanout_store_quotes: async (args) => {
+            const ids = Array.isArray(args?.targetNodeIds) ? args.targetNodeIds.filter((id) => typeof id === "string" && id) : [];
+            if (!ids.length) {
+              return {
+                transmitted: false, error: "TARGET_YARDS_REQUIRED",
+                ask: "Which yards should receive this quote?",
+                yards: nodeList().map((node) => ({ nodeId: node.nodeId, displayName: node.displayName || node.nodeId })),
+              };
+            }
+            return previewFor(message.ownerId || owner, args.packageIds || [], ids);
+          },
           review_utility_bill: () => reviewBills(twin.ensure(message.ownerId || owner).utility || []),
           accept_node_offer: async () => ({ transmitted: false, error: "OWNER_CONFIRMATION_REQUIRED", purchase: false }),
           export_work_package: () => twin.export(message.ownerId || owner, contracts),
