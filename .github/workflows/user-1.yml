@@ -74,7 +74,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: GeorgePlattDemo/store-one
-          ref: 8b6503d4f58f9f6c3033170b0a8981ad630fc153
+          # Store One work/stage1-pass2 while that pull request is open.
+          # Replace this ref with the merged store-one SHA before this pull request merges.
+          ref: work/stage1-pass2
           path: store-checkout
 
       - name: Integration scripts

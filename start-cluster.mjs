@@ -12,7 +12,7 @@ import { homeServer } from './server.mjs';
 
 const protocol = 'STB-YARD-LOCAL-1';
 const specs = [
-  { nodeId: 'yard-full', location: 'YARD-FULL', name: 'Independent Lumberyard', level: 'FULL_CELL' },
+  { nodeId: 'yard-full', location: 'YARD-FULL', name: 'Independent Lumberyard', level: 'FULL_CELL', woodService: 'select' },
   { nodeId: 'yard-cut', location: 'YARD-CUT', name: 'Partner Yard', level: 'STOCK_AND_CUT' },
   { nodeId: 'yard-quote', location: 'YARD-QUOTE', name: 'Quote-Only Yard', level: 'QUOTE_ONLY' },
   { nodeId: 'yard-service', location: 'YARD-SERVICE', name: 'Specialty Window and Triad Assembly', level: 'SERVICE_PROVIDER', specialty: 'provia-sandbox', laborMinutes: 400 },
@@ -30,6 +30,7 @@ function startNode(spec, dir) {
   profile.location = spec.location;
   profile.name = spec.name;
   if (spec.laborMinutes) profile.laborMinutes = spec.laborMinutes;
+  if (spec.woodService) profile.woodService = spec.woodService;
   const cfg = join(dir, spec.nodeId + '.json');
   writeFileSync(cfg, JSON.stringify(profile));
   const home = join(dir, spec.nodeId);

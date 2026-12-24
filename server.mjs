@@ -158,7 +158,15 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
     return createHash("sha256").update(JSON.stringify({ revisions, targetNodeIds })).digest("hex");
   }
   const pending = new Map();
+  function dropExpired(keepToken) {
+    const now = Date.now();
+    for (const [token, held] of pending) {
+      if (token === keepToken) continue;
+      if (Date.parse(held.expiresAt) <= now) pending.delete(token);
+    }
+  }
   function previewFor(ownerId, packageIds, targetNodeIds) {
+    dropExpired();
     const preview = buildPreview(twin.export(ownerId, contracts), packageIds);
     const nodes = chosenNodes(targetNodeIds);
     const yards = nodes ? nodes.map((node) => ({ nodeId: node.nodeId, displayName: node.displayName || node.nodeId })) : [];
@@ -273,11 +281,13 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
         if (path === "/v1/home-1/fanout") {
           const ownerId = message.ownerId || owner;
           if (message.action === "cancel") {
+            dropExpired();
             if (message.token) pending.delete(message.token);
             return send(200, { transmitted: false, cancelled: true });
           }
           const packageIds = Array.isArray(message.packageIds) ? message.packageIds : [];
           if (message.action !== "confirm") return send(200, previewFor(ownerId, packageIds, message.targetNodeIds));
+          dropExpired(message.token);
           const held = pending.get(message.token);
           if (!held || held.ownerId !== ownerId) return send(409, { error: "PREVIEW_REQUIRED", transmitted: false });
           if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });
@@ -298,6 +308,7 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
         }
         if (path === "/v1/home-1/accept") {
           const ownerId = message.ownerId || owner;
+          dropExpired(message.token);
           const held = pending.get(message.token);
           if (!held || held.ownerId !== ownerId) return send(409, { error: "PREVIEW_REQUIRED", transmitted: false });
           if (Date.parse(held.expiresAt) <= Date.now()) return send(409, { error: "EXPIRED", transmitted: false });

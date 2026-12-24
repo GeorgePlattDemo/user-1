@@ -164,6 +164,22 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.ok(alcoveSelect.notes.includes('routing=select-profile'));
   assert.equal(alcoveSelect.status, 'SUPPORTABLE');
 
+  const guestHeaders = { origin: cluster.origin, 'content-type': 'application/json' };
+  const play = async (body) => (await fetch(base + '/guest/play', {
+    method: 'POST', headers: guestHeaders, body: JSON.stringify(body),
+  })).json();
+  const pine65 = await play({ kind: 'alcove', topIn: 65, species: 'pine' });
+  const pine66 = await play({ kind: 'alcove', topIn: 66, species: 'pine' });
+  assert.equal(pine65.answer.status, 'SUPPORTABLE');
+  assert.equal(pine66.answer.status, 'SUPPORTABLE');
+  assert.equal(pine65.answer.budget.totalCents, 41192);
+  assert.equal(pine66.answer.budget.totalCents, 41192);
+  const guestCherry = await play({ kind: 'alcove', topIn: 66, species: 'cherry' });
+  assert.equal(guestCherry.answer.status, 'REFUSED');
+  assert.equal(guestCherry.answer.budget, undefined);
+  const guestBrace = await play({ kind: 'braces', lengthIn: 16 });
+  assert.equal(guestBrace.answer.budget.totalCents, 1085);
+
   const helper = await (await fetch(base + '/v1/home-1/helper', {
     method: 'POST', headers, body: JSON.stringify({ message: 'load the greensboro home record' }),
   })).json();
