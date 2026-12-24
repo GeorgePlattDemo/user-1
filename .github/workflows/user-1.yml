@@ -33,7 +33,10 @@ jobs:
         with:
           repository: GeorgePlattDemo/store-one
           ref: 39afbb99eabc27b83416e6dbd8fa3ac0774576e5
-          path: store-one-main
+          path: store-one-checkout
+
+      - name: Place the checkout where the tests import it
+        run: mv store-one-checkout ../store-one-main
 
       - name: npm test
         run: npm test
@@ -42,5 +45,5 @@ jobs:
         run: |
           set -e
           for script in alcove-e2e scope-e2e wood-e2e wood-http guest-http; do
-            node "05-verification/integration/${script}.mjs" store-one-main
+            node "05-verification/integration/${script}.mjs" ../store-one-main
           done
