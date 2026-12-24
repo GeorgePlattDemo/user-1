@@ -10,4 +10,4 @@ The disclosed revision and the private revision are different hashes. Sending th
 
 Confirm still calls every configured yard. Accept is still one named yard, and a yard the owner did not select cannot yet be excluded, because that list does not exist. `physicalRelease` stays false. No merge and no average.
 
-Checked with Node v22.24.0 against Store One `5146225168bd68011fd805ca7b804784590bbfd8`.
+Checked with Node v22.24.0 against Store One `5146225168bd68011fd805ca7b804784590bbfd8`. The caller change is pull request 13, https://github.com/GeorgePlattDemo/user-1/pull/13, and it is not merged.

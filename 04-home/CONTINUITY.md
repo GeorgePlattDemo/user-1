@@ -56,4 +56,4 @@ User-1 will not call a store accept unless the preview token, package id, and cu
 
 ## 24 December 2026
 
-The paragraph above stays as the 23 December record. Store One pull request 15 now refuses an unbound accept. This caller sends the disclosed-package revision and the preview expiry, and it rejects a receipt that does not echo them. The private revision still includes measurements and still blocks a changed record before a yard is called. Those measurements are not part of the yard hash. See [ACCEPT-CALLER-2026-12-24.md](ACCEPT-CALLER-2026-12-24.md).
+The paragraph above stays as the 23 December record. Store One pull request 15 now refuses an unbound accept. User-1 pull request 13 sends the disclosed-package revision and the preview expiry, and it rejects a receipt that does not echo them. Neither pull request is merged. The private revision still includes measurements and still blocks a changed record before a yard is called. Those measurements are not part of the yard hash. See [ACCEPT-CALLER-2026-12-24.md](ACCEPT-CALLER-2026-12-24.md).
