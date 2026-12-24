@@ -109,12 +109,17 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   const bracePreview = await preview(['home-1:0']);
   const blockedAccept = await accept('yard-quote', 'home-1:0', bracePreview);
   assert.equal(blockedAccept.refuseCode, 'ADMIN_HOLD');
+  assert.equal(blockedAccept.approvalRevision, bracePreview.disclosedRevisions[0].revision);
+  assert.equal(blockedAccept.previewExpiresAt, bracePreview.expiresAt);
+  assert.notEqual(blockedAccept.approvalRevision, bracePreview.revisions[0].revision);
 
   const servicePreview = await preview(['home-1:5']);
   for (let i = 0; i < 4; i++) {
     const accepted = await accept('yard-service', 'home-1:5', servicePreview);
     assert.equal(accepted.status, 'SUPPORTABLE', JSON.stringify(accepted));
     assert.ok(accepted.notes.some((note) => note.startsWith('accepted=true')));
+    assert.equal(accepted.approvalRevision, servicePreview.disclosedRevisions[0].revision);
+    assert.equal(accepted.previewExpiresAt, servicePreview.expiresAt);
   }
   const exhausted = await (await fetch(cluster.nodes[3].baseUrl + '/v1/store-answer', {
     method: 'POST', headers: { 'content-type': 'application/json' },

@@ -42,6 +42,31 @@ export function approvalRevision(pkg) {
   })).digest('hex');
 }
 
+// Store One recomputes this from the package it receives. Measurements stay out.
+// The key order matches store-one system/accept-binding.mjs packageApprovalRevision.
+export function disclosedRevision(pkg) {
+  const geometry = pkg?.definition?.geometry || {};
+  const canonical = {
+    schema: 'work-package-v1',
+    packageId: pkg?.packageId ?? null,
+    kind: pkg?.kind ?? null,
+    definition: {
+      geometry: {
+        lengthIn: geometry.lengthIn ?? null,
+        widthIn: geometry.widthIn ?? null,
+        thicknessIn: geometry.thicknessIn ?? null,
+        openingId: geometry.openingId ?? null,
+      },
+      species: pkg?.definition?.species ?? null,
+      requestedSpecies: pkg?.definition?.requestedSpecies ?? null,
+      operations: Array.isArray(pkg?.definition?.operations) ? [...pkg.definition.operations] : [],
+      providerId: pkg?.definition?.providerId ?? null,
+      services: Array.isArray(pkg?.definition?.services) ? [...pkg.definition.services] : [],
+    },
+  };
+  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+}
+
 export function buildPreview(exported, packageIds) {
   const wanted = new Set(packageIds || []);
   const selected = (exported?.packages || []).filter((pkg) => wanted.has(pkg.packageId));
@@ -54,6 +79,7 @@ export function buildPreview(exported, packageIds) {
     packageIds: selected.map((pkg) => pkg.packageId),
     missing,
     revisions: selected.map((pkg) => ({ packageId: pkg.packageId, revision: approvalRevision(pkg) })),
+    disclosedRevisions: selected.map((pkg) => ({ packageId: pkg.packageId, revision: disclosedRevision(pkg) })),
     bytes: Buffer.byteLength(body),
     wire,
     withheld,
