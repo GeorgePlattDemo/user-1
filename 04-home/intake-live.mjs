@@ -1,5 +1,16 @@
-const $ = (id) => document.getElementById(id);
 const headers = { "content-type": "application/json" };
+
+export function checkedYardIds(inputs) {
+  return inputs.filter((input) => input.checked).map((input) => input.value);
+}
+
+export function yardChoiceText(error) {
+  return error === "TARGET_YARDS_REQUIRED" ? "Choose at least one yard. Nothing was sent." : "";
+}
+
+export function yardControl(yard) {
+  return { type: "checkbox", checked: false, value: yard.nodeId, label: yard.displayName || yard.nodeId };
+}
 
 async function call(path, options) {
   const response = await fetch(path, options);
@@ -8,7 +19,8 @@ async function call(path, options) {
 }
 
 function show(target, payload) {
-  target.textContent = JSON.stringify(payload, null, 2);
+  const words = yardChoiceText(payload?.data?.error);
+  target.textContent = words ? words + "\n" + JSON.stringify(payload, null, 2) : JSON.stringify(payload, null, 2);
 }
 
 export function mountIntake(root) {
@@ -21,9 +33,12 @@ export function mountIntake(root) {
       #live-intake button{cursor:pointer;padding:.55rem .7rem}
       #live-intake pre{white-space:pre-wrap;max-height:18rem;overflow:auto;background:#111;color:#e8ffe8;padding:.7rem}
       #live-intake input{min-width:16rem}
+      #live-yards{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0}
+      #live-yards input{min-width:0}
     </style>
     <h2>Live Greensboro intake</h2>
-    <p>Manual buttons work with the helper hidden. Preview does not send the home. Confirm sends only the selected package fields. Cancel sends nothing.</p>
+    <p>Manual buttons work with the helper hidden. Preview does not send the home. Confirm sends only the selected package fields to the checked yards. None are checked until you check them. Cancel sends nothing.</p>
+    <div id="live-yards"></div>
     <div class="live-actions">
       <button type="button" data-live="load">Load Greensboro twin</button>
       <button type="button" data-live="room">Save hall measurement</button>
@@ -43,16 +58,33 @@ export function mountIntake(root) {
     <label>Helper instruction <input id="live-helper-text" value="compare the utility bill" maxlength="240"></label>
     <pre id="live-output" role="status">Ready.</pre>`;
   const output = root.querySelector("#live-output");
+  const yardBox = root.querySelector("#live-yards");
   let preview = null;
   function packageIds() {
     return root.querySelector("#live-packages").value.split(",").map((id) => id.trim()).filter(Boolean);
   }
+  function selectedYards() {
+    return checkedYardIds([...yardBox.querySelectorAll("input")]);
+  }
+  call("/v1/home-1/yards").then((listed) => {
+    for (const yard of listed.data.yards || []) {
+      const control = yardControl(yard);
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = control.type;
+      input.checked = control.checked;
+      input.value = control.value;
+      label.append(input, " " + control.label);
+      yardBox.append(label);
+    }
+  }).catch((error) => { output.textContent = error.message; });
   root.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-live]");
     if (!button) return;
     button.disabled = true;
     try {
       const action = button.dataset.live;
+      const targetNodeIds = selectedYards();
       let result;
       if (action === "load") result = await call("/v1/home-1/twin");
       else if (action === "room") result = await call("/v1/home-1/twin/room", { method: "POST", headers, body: JSON.stringify({ room: { id: "room-hall", name: "Hall", lengthIn: 120, widthIn: 48, heightIn: 96 } }) });
@@ -61,12 +93,18 @@ export function mountIntake(root) {
       else if (action === "promote") result = await call("/v1/home-1/twin/promote", { method: "POST", headers, body: JSON.stringify({ guestId: "guest-alcove" }) });
       else if (action === "validate") result = await call("/v1/home-1/validate", { method: "POST", headers, body: "{}" });
       else if (action === "quote") {
-        result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "preview", packageIds: packageIds() }) });
+        result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "preview", packageIds: packageIds(), targetNodeIds }) });
         preview = result.data;
       }
-      else if (action === "confirm") result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "confirm", token: preview?.token, packageIds: preview?.packageIds, revisions: preview?.revisions }) });
+      else if (action === "confirm") result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "confirm", token: preview?.token, packageIds: preview?.packageIds, revisions: preview?.revisions, targetNodeIds }) });
       else if (action === "cancel") result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "cancel", token: preview?.token }) });
-      else if (action === "accept") result = await call("/v1/home-1/accept", { method: "POST", headers, body: JSON.stringify({ token: preview?.token, nodeId: "yard-service", packageId: "home-1:5", revision: preview?.revisions?.find((row) => row.packageId === "home-1:5")?.revision }) });
+      else if (action === "accept") {
+        if (!targetNodeIds.includes("yard-service")) {
+          result = { status: 409, data: { error: "TARGET_YARDS_REQUIRED", transmitted: false } };
+        } else {
+          result = await call("/v1/home-1/accept", { method: "POST", headers, body: JSON.stringify({ token: preview?.token, nodeId: "yard-service", packageId: "home-1:5", revision: preview?.revisions?.find((row) => row.packageId === "home-1:5")?.revision }) });
+        }
+      }
       else if (action === "bill") result = await call("/v1/home-1/utility", { method: "POST", headers, body: JSON.stringify({ bill: { id: "bill-2026-07", periodStart: "2026-06-15", periodEnd: "2026-07-14", kwh: 980, rateCents: 12, totalCents: 11760 } }) });
       else if (action === "export") result = await call("/v1/home-1/twin/export");
       else result = await call("/v1/home-1/helper", { method: "POST", headers, body: JSON.stringify({ message: root.querySelector("#live-helper-text").value }) });
@@ -79,5 +117,7 @@ export function mountIntake(root) {
   });
 }
 
-const found = document.getElementById("live-intake");
-if (found) mountIntake(found);
+if (typeof document !== "undefined") {
+  const found = document.getElementById("live-intake");
+  if (found) mountIntake(found);
+}

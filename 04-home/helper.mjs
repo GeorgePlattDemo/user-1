@@ -40,6 +40,7 @@ export function loadBaseline(root = new URL('..', import.meta.url)) {
       'Never invent a price, a stock count, or a species substitution.',
       'Unknown measurements stay unknown.',
       'A quote preview comes only from fanout_store_quotes. The helper does not send it.',
+      'Do not send a quote to every yard. If no yard was named, ask which yards.',
       'The helper does not accept a quote, disclose the home, or decide a project.',
       'A utility comparison does not diagnose a cause or buy anything.',
       'Reference-cell longitudinal profiling stays refused unless the select-profile path is active.',
@@ -59,7 +60,10 @@ export function interpret(message) {
   if (/\b(load|greensboro|home record|get_home)\b/.test(lower)) return { tool: 'get_home_record', args: {} };
   if (/\bvalidate\b/.test(lower)) return { tool: 'validate_configurator_spec', args: {} };
   if (/\b(bill|utility|kwh|meter)\b/.test(lower)) return { tool: 'review_utility_bill', args: {} };
-  if (/\b(quote|compare|fanout|fan-out|stores)\b/.test(lower)) return { tool: 'fanout_store_quotes', args: {} };
+  if (/\b(quote|compare|fanout|fan-out|stores)\b/.test(lower)) {
+    const named = [...new Set([...text.matchAll(/\byard-[a-z0-9-]+\b/gi)].map((match) => match[0]))];
+    return { tool: 'fanout_store_quotes', args: named.length ? { targetNodeIds: named } : {} };
+  }
   if (/\bexport\b/.test(lower)) return { tool: 'export_work_package', args: {} };
   const accept = lower.match(/\baccept\b(?:\s+([a-z0-9-]+))?/);
   if (accept) return { tool: 'accept_node_offer', args: {} };
@@ -146,5 +150,5 @@ async function runFallback(message, tools, baseline) {
   const plan = interpret(message);
   if (!plan.tool) return { mode: 'fallback', baseline: publicBaseline(baseline), reply: plan.reply, result: null };
   const result = await callTool(plan.tool, plan.args, tools);
-  return { mode: 'fallback', baseline: publicBaseline(baseline), tool: plan.tool, result, reply: plan.tool };
+  return { mode: 'fallback', baseline: publicBaseline(baseline), tool: plan.tool, result, reply: result?.ask || plan.tool };
 }

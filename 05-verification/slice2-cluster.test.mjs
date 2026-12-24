@@ -58,9 +58,9 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.equal(windowReceipt.storeId, 'store-one-specialty-provia-sandbox');
   assert.equal(windowReceipt.answer.status, 'SUPPORTABLE');
 
-  async function preview(packageIds) {
+  async function preview(packageIds, targetNodeIds) {
     const data = await (await fetch(base + '/v1/home-1/fanout', {
-      method: 'POST', headers, body: JSON.stringify({ action: 'preview', packageIds }),
+      method: 'POST', headers, body: JSON.stringify({ action: 'preview', packageIds, targetNodeIds }),
     })).json();
     assert.equal(data.transmitted, false);
     assert.equal(JSON.stringify(data.wire).includes('Fictional Ridge'), false);
@@ -70,7 +70,10 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   async function confirm(shown, extra = {}) {
     return (await fetch(base + '/v1/home-1/fanout', {
       method: 'POST', headers,
-      body: JSON.stringify({ action: 'confirm', token: shown.token, packageIds: shown.packageIds, revisions: shown.revisions, ...extra }),
+      body: JSON.stringify({
+        action: 'confirm', token: shown.token, packageIds: shown.packageIds,
+        revisions: shown.revisions, targetNodeIds: shown.targetNodeIds, ...extra,
+      }),
     })).json();
   }
   async function accept(nodeId, packageId, shown) {
@@ -83,7 +86,8 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
     })).json();
   }
 
-  const compared = await preview(['home-1:0', 'home-1:1', 'home-1:2', 'home-1:3', 'home-1:5']);
+  const allYards = ['yard-full', 'yard-cut', 'yard-quote', 'yard-service'];
+  const compared = await preview(['home-1:0', 'home-1:1', 'home-1:2', 'home-1:3', 'home-1:5'], allYards);
   const comparison = await confirm(compared);
   assert.equal(comparison.contractVersion, 'whole-home-comparison-v1');
   assert.equal(comparison.nodes.length, 4);
@@ -110,14 +114,22 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.equal(windowNode.status, 'SUPPORTABLE');
   assert.ok(windowNode.notes.some((note) => note.includes('provia-sandbox')));
 
-  const bracePreview = await preview(['home-1:0']);
+  const two = await preview(['home-1:0'], ['yard-full', 'yard-cut']);
+  const twoAnswers = await confirm(two);
+  assert.equal(twoAnswers.transmitted, true);
+  assert.deepEqual(twoAnswers.nodes.map((row) => row.nodeId).sort(), ['yard-cut', 'yard-full']);
+  const leftOut = await accept('yard-quote', 'home-1:0', two);
+  assert.equal(leftOut.error, 'TARGET_YARD');
+  assert.equal(leftOut.transmitted, false);
+
+  const bracePreview = await preview(['home-1:0'], ['yard-quote']);
   const blockedAccept = await accept('yard-quote', 'home-1:0', bracePreview);
   assert.equal(blockedAccept.refuseCode, 'ADMIN_HOLD');
   assert.equal(blockedAccept.approvalRevision, bracePreview.disclosedRevisions[0].revision);
   assert.equal(blockedAccept.previewExpiresAt, bracePreview.expiresAt);
   assert.notEqual(blockedAccept.approvalRevision, bracePreview.revisions[0].revision);
 
-  const servicePreview = await preview(['home-1:5']);
+  const servicePreview = await preview(['home-1:5'], ['yard-service']);
   for (let i = 0; i < 4; i++) {
     const accepted = await accept('yard-service', 'home-1:5', servicePreview);
     assert.equal(accepted.status, 'SUPPORTABLE', JSON.stringify(accepted));
@@ -144,7 +156,7 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.equal(cut.answers[0].lines[0].sku, 'S1-PINE-1X4-96-001');
 
   process.env.SYSTEM_ROOT = cluster.dir;
-  const selectedPreview = await preview(['home-1:1']);
+  const selectedPreview = await preview(['home-1:1'], ['yard-full']);
   const selected = await confirm(selectedPreview, { selectProfile: true });
   delete process.env.SYSTEM_ROOT;
   const alcoveSelect = answer(selected, 'yard-full', 'home-1:1');
