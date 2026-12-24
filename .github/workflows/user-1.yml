@@ -30,7 +30,7 @@ jobs:
 
       - name: No other repository is imported
         run: |
-          if grep -RIn --include='*.mjs' --include='*.js' -e 'store-one-main' -e '../store-one' -e 'user-1-main' .; then
+          if grep -RInF --include='*.mjs' --include='*.js' -e 'store-one-main' -e '../store-one' -e 'user-1-main' .; then
             echo 'user-1 code still names another checkout'
             exit 1
           fi
