@@ -12,7 +12,7 @@ import { isEnvelope, projectWindowJob, projectWoodSubmission } from "./04-home/e
 import { loadBaseline, publicBaseline, runHelper } from "./04-home/helper.mjs";
 import { fanOutWorkPackage, loadConfiguredNodes } from "../store-one-main/20-runtime/system/store-consumer.mjs";
 import { validateWorkPackage } from "./04-home/work-package.mjs";
-import { buildPreview, sameRevisions, reviewBills, projectForStore } from "./04-home/disclosure.mjs";
+import { buildPreview, sameRevisions, reviewBills, projectForStore, disclosedRevision } from "./04-home/disclosure.mjs";
 import { readFileSync as readContracts } from "node:fs";
 
 const route = "/v1/home-1/window-budget";
@@ -151,7 +151,10 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
     if (!packageIds?.length || preview.missing.length) return { ...preview, token: null, expiresAt: null, transmitted: false };
     const token = randomBytes(16).toString("hex");
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    pending.set(token, { ownerId, packageIds: preview.packageIds, revisions: preview.revisions, expiresAt });
+    pending.set(token, {
+      ownerId, packageIds: preview.packageIds, revisions: preview.revisions,
+      disclosedRevisions: preview.disclosedRevisions, expiresAt,
+    });
     return { ...preview, token, expiresAt, transmitted: false };
   }
   const server = createServer(async (req, res) => {
@@ -276,11 +279,22 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
           if (!pkg || !held.packageIds.includes(pkg.packageId)) return send(409, { error: "SCOPE", transmitted: false });
           const revision = fresh.revisions.find((row) => row.packageId === pkg.packageId)?.revision;
           if (message.revision && message.revision !== revision) return send(409, { error: "REVISION_STALE", transmitted: false });
+          const disclosed = disclosedRevision(pkg);
+          const heldDisclosed = held.disclosedRevisions?.find((row) => row.packageId === pkg.packageId)?.revision;
+          if (!heldDisclosed || disclosed !== heldDisclosed) return send(409, { error: "REVISION_STALE", transmitted: false });
           const response = await transport(node.baseUrl.replace(/\/$/, "") + "/v1/store-accept", {
             method: "POST", redirect: "error", headers: { "content-type": "application/json" },
-            body: JSON.stringify({ package: projectForStore(pkg) }), signal: AbortSignal.timeout(8000),
+            body: JSON.stringify({
+              schema: "store-accept-v1",
+              package: projectForStore(pkg),
+              approvalRevision: heldDisclosed,
+              previewExpiresAt: held.expiresAt,
+            }), signal: AbortSignal.timeout(8000),
           });
           const data = await response.json();
+          if (data?.approvalRevision !== heldDisclosed || data?.previewExpiresAt !== held.expiresAt) {
+            return send(409, { error: "BINDING_MISMATCH", transmitted: true, receipt: data });
+          }
           return send(response.ok ? 200 : response.status, data);
         }
         const tools = {

@@ -53,3 +53,7 @@ Month 12, not built. The record would keep four different numbers: proposed, app
 ## Acceptance still open
 
 User-1 will not call a store accept unless the preview token, package id, and current revision still match. The store's own accept, which this increment does not change, still re-quotes from its yard scenario for a brace or a service referral. It does not store the owner's preview revision or expiry. Equal modeled prices are therefore not treated as the same acceptance here: a stale revision is refused before the request is sent. Binding the store receipt itself to that revision is a later store change, and it was not made.
+
+## 24 December 2026
+
+The paragraph above stays as the 23 December record. Store One pull request 15 now refuses an unbound accept. User-1 pull request 13 sends the disclosed-package revision and the preview expiry, and it rejects a receipt that does not echo them. Neither pull request is merged. The private revision still includes measurements and still blocks a changed record before a yard is called. Those measurements are not part of the yard hash. See [ACCEPT-CALLER-2026-12-24.md](ACCEPT-CALLER-2026-12-24.md).
