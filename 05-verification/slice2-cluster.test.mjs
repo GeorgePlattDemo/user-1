@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startCluster } from '../start-cluster.mjs';
 import { validateStoreAnswer } from '../../store-one-main/20-runtime/system/store-consumer.mjs';
+import { requestFor } from '../04-home/window-request.mjs';
 
 function cents(usd) { return Math.round(usd * 100); }
 function answer(comparison, nodeId, packageId) {
@@ -40,14 +41,17 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   const wood = await fetch(base + '/v1/home-1/wood-budget', {
     method: 'POST', headers, body: JSON.stringify(woodBody),
   });
-  assert.equal(wood.status, 200);
-  const woodAnswer = await wood.json();
-  assert.equal(woodAnswer.schema, 'store-one/wood-budget/v1');
-  assert.equal(woodAnswer.jobId, '11111111-1111-4111-8111-111111111111');
+  assert.equal(wood.status, 409);
+  assert.deepEqual(await wood.json(), { error: 'CONFIRMED_SUBMISSION_REQUIRED', transmitted: false });
 
-  const windowBody = { schema: 'whole-of-home-v1', packages: exported.packages };
+  const windowEnvelope = await fetch(base + '/v1/home-1/window-budget', {
+    method: 'POST', headers, body: JSON.stringify({ schema: 'whole-of-home-v1', packages: exported.packages }),
+  });
+  assert.equal(windowEnvelope.status, 409);
+  assert.deepEqual(await windowEnvelope.json(), { error: 'CONFIRMED_SUBMISSION_REQUIRED', transmitted: false });
+  const windowJob = requestFor(['W-001'], [], 1, true, null);
   const window = await fetch(base + '/v1/home-1/window-budget', {
-    method: 'POST', headers, body: JSON.stringify(windowBody),
+    method: 'POST', headers, body: JSON.stringify(windowJob),
   });
   assert.equal(window.status, 200);
   const windowReceipt = await window.json();
