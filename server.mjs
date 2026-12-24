@@ -8,7 +8,7 @@ import { verifySubmission, validate, hash } from "./04-home/wood-contract.mjs";
 import { guestInput, guestPacket } from "./04-home/guest-play.mjs";
 import { requestFor, checkReply } from "./04-home/window-request.mjs";
 import { openTwin } from "./04-home/twin.mjs";
-import { isEnvelope, projectWindowJob, projectWoodSubmission } from "./04-home/envelope.mjs";
+import { isEnvelope } from "./04-home/envelope.mjs";
 import { loadBaseline, publicBaseline, runHelper } from "./04-home/helper.mjs";
 import { fanOutWorkPackage, loadConfiguredNodes } from "../store-one-main/20-runtime/system/store-consumer.mjs";
 import { validateWorkPackage } from "./04-home/work-package.mjs";
@@ -91,12 +91,9 @@ async function woodBudget(req, send, transport, token) {
     const body = await readBody(req, 32768);
     if (!body) return send(413);
     input = JSON.parse(body.toString());
-    const projected = isEnvelope(input) ? projectWoodSubmission(input, input.focus || null) : null;
-    if (projected) input = projected;
-    else {
-      if (!body.equals(Buffer.from(JSON.stringify(input)))) return send(400);
-      verifySubmission(input);
-    }
+    if (isEnvelope(input)) return send(409, { error: "CONFIRMED_SUBMISSION_REQUIRED", transmitted: false });
+    if (!body.equals(Buffer.from(JSON.stringify(input)))) return send(400);
+    verifySubmission(input);
   } catch { return send(400); }
   const result = await askWood(input, transport, token);
   return send(result.code, result.data);
@@ -331,7 +328,7 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
         chunks.push(chunk);
       }
       job = JSON.parse(Buffer.concat(chunks).toString());
-      if (isEnvelope(job)) job = projectWindowJob(job);
+      if (isEnvelope(job)) return send(409, { error: "CONFIRMED_SUBMISSION_REQUIRED", transmitted: false });
       if (!sample(job)) return send(400);
     } catch { return send(400); }
     try {
