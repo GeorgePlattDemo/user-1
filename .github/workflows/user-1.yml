@@ -1,0 +1,49 @@
+# User-1 checks. No path filter: every pull request to main must get a run.
+# Store One is checked out at a pinned commit. This job does not publish or merge.
+name: user-1
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: User-1 tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - name: Checkout user-1
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Checkout store-one at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: GeorgePlattDemo/store-one
+          ref: 39afbb99eabc27b83416e6dbd8fa3ac0774576e5
+          path: store-one-checkout
+
+      - name: Place the checkout where the tests import it
+        run: mv store-one-checkout ../store-one-main
+
+      - name: npm test
+        run: npm test
+
+      - name: Integration scripts
+        run: |
+          set -e
+          for script in alcove-e2e scope-e2e wood-e2e wood-http guest-http; do
+            node "05-verification/integration/${script}.mjs" ../store-one-main
+          done
