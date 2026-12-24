@@ -8,12 +8,10 @@ import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { homeServer } from '../../server.mjs';
 import { hash, validate } from '../../04-home/wood-contract.mjs';
-
-const root = resolve(process.argv[2] || '../store-one');
-const { windowServer } = await import(pathToFileURL(join(root,'20-runtime/system/window-http.mjs')));
+import { spawnWindow, storeScript } from './boundary.mjs';
 const cli = fileURLToPath(new URL('../../04-home/wood.mjs', import.meta.url));
 const origin = 'https://home.example';
 const route = '/v1/home-1/wood-budget';
@@ -55,8 +53,9 @@ const home = homeServer(origin,windowToken,async (url,init)=>{
   return response;
 },token);
 async function startYard(service) {
-  yard = windowServer(undefined,windowToken,{token,service});
-  privateURL = await listen(yard);
+  if (yard) await yard.close();
+  yard = await spawnWindow(windowToken, token, service);
+  privateURL = yard.base;
 }
 const post = (url,input,headers={Origin:origin}) => fetch(url+route,{
   method:'POST',headers:{'Content-Type':'application/json',...headers},
@@ -72,7 +71,7 @@ async function prove(name,rev,status,action) {
   // Independent local CLI replay against the same edition. Normalize only
   // evaluation timestamps, and only in temporary comparison copies.
   const script = name === 'cut' ? 'wood-cut-only.mjs' : 'wood-select.mjs';
-  const local = JSON.parse(execFileSync(process.execPath,[join(root,'20-runtime/system',script)],
+  const local = JSON.parse(execFileSync(process.execPath,[storeScript(script)],
     {input:JSON.stringify(input), maxBuffer:1048576}));
   const stable = obj => JSON.parse(JSON.stringify(obj,(key,value)=>key==='evaluatedAt'?undefined:value));
   assert.deepEqual(stable(answer),stable(local));
@@ -154,7 +153,7 @@ try {
   assert(!cherry.answer.budget);
   assert(cherry.answer.manufacturing.reasonCodes.includes('NOT_OFFERED'));
   console.log('MODELED NOT_OFFERED',cherry.answer.explanation);
-  await close(yard);
+  await yard.close();
   await run('cut','start','16','--confirm-braces');
   const unavailable=await post(publicURL,latest('cut'));
   assert.equal(unavailable.status,502);
@@ -178,6 +177,6 @@ try {
   console.log('PASS six HTTP receipts equal independent local Store CLI replays except evaluation timestamps');
 } finally {
   await close(home);
-  await close(yard);
+  await yard.close();
   rmSync(folder,{recursive:true,force:true});
 }

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { homeServer } from '../server.mjs';
 import { disclosedRevision, approvalRevision } from '../04-home/disclosure.mjs';
-import { packageApprovalRevision } from '../../store-one-main/20-runtime/system/accept-binding.mjs';
 import { openTwin } from '../04-home/twin.mjs';
 import { buildWorkPackage } from '../04-home/work-package.mjs';
 
@@ -30,7 +29,8 @@ test('the disclosed revision matches the store contract and is not the private m
   const twin = openTwin(':memory:');
   const pkg = buildWorkPackage(twin.ensure('home-1'), 0);
   twin.close();
-  assert.equal(disclosedRevision(pkg), packageApprovalRevision(pkg));
+  const disclosed = 'a1aae844431429217fe6037564f0a193300ed081fbec0c73af8b79ff089f7666';
+  assert.equal(disclosedRevision(pkg), disclosed);
   assert.notEqual(disclosedRevision(pkg), approvalRevision(pkg));
 });
 

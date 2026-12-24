@@ -8,9 +8,7 @@ import { pathToFileURL } from "node:url";
 import { homeServer } from "../../server.mjs";
 import { hash } from "../../04-home/wood-contract.mjs";
 import { actionsFor, consequenceHtml, helperHtml } from "../../04-home/guest-view.mjs";
-
-const artifact = process.argv[2] || "/tmp/wood-artifact";
-const { windowServer } = await import(pathToFileURL(join(artifact, "20-runtime/system/window-http.mjs")));
+import { spawnWindow, storeScript } from "./boundary.mjs";
 const origin = "https://home.example";
 const route = "/v1/home-1/wood-budget";
 const token = randomBytes(32).toString("hex");
@@ -35,11 +33,11 @@ async function close(server) {
   await done;
 }
 async function start(service) {
-  await close(yard);
-  yard = windowServer(undefined, windowToken, { token, service });
-  privateURL = await listen(yard);
+  if (yard) await yard.close();
+  yard = await spawnWindow(windowToken, token, service);
+  privateURL = yard.base;
 }
-const replay = (script, input) => JSON.parse(execFileSync(process.execPath, [join(artifact, "20-runtime/system", script)], {
+const replay = (script, input) => JSON.parse(execFileSync(process.execPath, [storeScript(script)], {
   input: JSON.stringify(input), maxBuffer: 1048576,
 }));
 let publicURL;
@@ -85,7 +83,7 @@ try {
   assert.match(refused, /Interpreted/);
   assert.equal(refused.includes(String(low.payload.answer.budget.totalCents)), false);
   assert.deepEqual(actionsFor(cherry.payload.answer), ["acknowledge", "decline"]);
-  await close(yard);
+  if (yard) await yard.close();
   yard = null;
   const stopped = await play({ kind: "braces", lengthIn: 16 });
   assert.equal(stopped.status, 502);
@@ -112,5 +110,5 @@ try {
   console.log("PASS guest partial", partial.payload.answer.budget.totalCents, partial.payload.answer.code);
 } finally {
   await close(home);
-  await close(yard);
+  if (yard) await yard.close();
 }

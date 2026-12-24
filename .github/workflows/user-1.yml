@@ -1,5 +1,5 @@
-# User-1 checks. No path filter: every pull request to main must get a run.
-# Store One is checked out at a pinned commit. This job does not publish or merge.
+# User-1 checks. The default job does not check out another repository.
+# The integration job starts Store One as a separate process at one pinned commit.
 name: user-1
 
 on:
@@ -28,22 +28,60 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
-      - name: Checkout store-one at the pinned commit
-        uses: actions/checkout@v4
-        with:
-          repository: GeorgePlattDemo/store-one
-          ref: 39afbb99eabc27b83416e6dbd8fa3ac0774576e5
-          path: store-one-checkout
-
-      - name: Place the checkout where the tests import it
-        run: mv store-one-checkout ../store-one-main
+      - name: No other repository is imported
+        run: |
+          if grep -RIn --include='*.mjs' --include='*.js' -e 'store-one-main' -e '../store-one' -e 'user-1-main' .; then
+            echo 'user-1 code still names another checkout'
+            exit 1
+          fi
 
       - name: npm test
         run: npm test
 
-      - name: Integration scripts
+      - name: The server starts without a Store One checkout
         run: |
           set -e
-          for script in alcove-e2e scope-e2e wood-e2e wood-http guest-http; do
-            node "05-verification/integration/${script}.mjs" ../store-one-main
+          PUBLIC_ORIGIN=https://home.example \
+          WINDOW_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+          WOOD_TOKEN=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
+          PORT=8765 \
+          node server.mjs > /tmp/user-1.log 2>&1 &
+          echo $! > /tmp/user-1.pid
+          for i in $(seq 1 20); do
+            curl -sf http://127.0.0.1:8765/healthz && break
+            sleep 0.5
+          done
+          curl -sf http://127.0.0.1:8765/healthz
+          kill "$(cat /tmp/user-1.pid)"
+
+  integration:
+    name: Pinned Store One over HTTP
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - name: Checkout user-1
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Checkout store-one at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: GeorgePlattDemo/store-one
+          ref: 8b6503d4f58f9f6c3033170b0a8981ad630fc153
+          path: store-checkout
+
+      - name: Integration scripts
+        env:
+          STORE_ROOT: ${{ github.workspace }}/store-checkout
+        run: |
+          set -e
+          for script in alcove-e2e scope-e2e wood-e2e wood-http guest-http cluster-http; do
+            node "05-verification/integration/${script}.mjs"
           done

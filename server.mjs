@@ -10,10 +10,13 @@ import { requestFor, checkReply } from "./04-home/window-request.mjs";
 import { openTwin } from "./04-home/twin.mjs";
 import { isEnvelope } from "./04-home/envelope.mjs";
 import { loadBaseline, publicBaseline, runHelper } from "./04-home/helper.mjs";
-import { fanOutWorkPackage, loadConfiguredNodes } from "../store-one-main/20-runtime/system/store-consumer.mjs";
+import { fanOutWorkPackage, loadYardConfig } from "./04-home/yard-client.mjs";
+import { verifyContractPin } from "./04-home/contract-pin.mjs";
 import { validateWorkPackage } from "./04-home/work-package.mjs";
 import { buildPreview, sameRevisions, reviewBills, projectForStore, disclosedRevision } from "./04-home/disclosure.mjs";
 import { readFileSync as readContracts } from "node:fs";
+
+verifyContractPin();
 
 const route = "/v1/home-1/window-budget";
 const types = { html: "text/html", css: "text/css", mjs: "text/javascript", txt: "text/plain" };
@@ -136,11 +139,11 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
   const twin = openTwin(twinFile);
   const options = extras && typeof extras === 'object' ? extras : {};
   const contracts = {
-    envelope: JSON.parse(readContracts(new URL('../store-one-main/20-runtime/contracts/envelope-v1.json', import.meta.url))),
-    codes: JSON.parse(readContracts(new URL('../store-one-main/20-runtime/contracts/refuse-codes-v1.json', import.meta.url))).codes,
+    envelope: JSON.parse(readContracts(new URL('./contracts/store-one/store-contracts-1/envelope-v1.json', import.meta.url))),
+    codes: JSON.parse(readContracts(new URL('./contracts/store-one/store-contracts-1/refuse-codes-v1.json', import.meta.url))).codes,
   };
   function nodeList() {
-    return options.nodes?.length ? options.nodes : loadConfiguredNodes();
+    return options.nodes?.length ? options.nodes : loadYardConfig();
   }
   function chosenNodes(targetNodeIds) {
     if (!Array.isArray(targetNodeIds) || targetNodeIds.length === 0) return null;

@@ -5,11 +5,11 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { check } from '../../04-home/model.mjs';
+import { replay, storeScript } from './boundary.mjs';
 
-const root = resolve(process.argv[2] || '../store-one');
-const script = join(root, '20-runtime/system/wood-select.mjs');
+const script = storeScript('wood-select.mjs');
 const cli = fileURLToPath(new URL('../../04-home/wood.mjs', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'select-e2e-'));
 const job = join(dir, 'fit');
@@ -17,9 +17,6 @@ const run = (cmd, ...args) => execFileSync(process.execPath, [cli, cmd, job, ...
 const blocked = (cmd,...args) => assert.equal(spawnSync(process.execPath,[cli,cmd,job,...args]).status,1);
 const read = path => JSON.parse(readFileSync(path));
 const sha = o => createHash('sha256').update(JSON.stringify(o)).digest('hex');
-const { estimate } = await import(pathToFileURL(join(root, '14-manufacturing-core/estimate.mjs')));
-const { default: Store } = await import(pathToFileURL(join(root, '20-runtime/adapters/store-one-adapter.mjs')));
-const store = new Store({ selectStock: true });
 const marks = [];
 let previous;
 try {
@@ -46,10 +43,10 @@ try {
     assert.equal(answer.revision,rev);
     assert.equal(packet.physicalRelease,false);
     assert.equal(answer.priceBasis,'MODELED');
-    assert.deepEqual(answer.pins,await store.getPins());
+    assert.deepEqual(answer.pins, replay('pins', { selectStock: true }));
     const events = check(read(join(job,'home.json'))).activity.slice(-3);
     assert.deepEqual(events.map(e=>e.ref),[input,answer,decision].map(sha));
-    const {answer:plan, audit} = estimate(definition,'SELECT-1');
+    const { answer: plan, audit } = replay('estimate', { definition, edition: 'SELECT-1' });
     const positions = new Map(packet.measurements.parts.flatMap(p=>(p.spots||[]).map(f=>[f.featureId,f.xIn])));
     assert.equal(positions.size,20);
     marks.push(positions);
@@ -76,11 +73,11 @@ try {
     const costs = {};
     for (const {kind,studySku,answer:receipt} of answer.allocations) {
       const [line] = receipt.lines;
-      const row = store.catalog.items.find(i=>i.sku===line.sku);
+      const row = replay('line', { selectStock: true, sku: line.sku });
       assert.equal(row.offered,true);
       assert.equal(row.materialFamily,kind==='boards'?'pine':'hardware');
       assert.equal(line.qty,plan.selectedStock.find(s=>s.storeSku===studySku).qty);
-      assert(line.qty<=store.stockDoc.stock[row.sku].onHand);
+      assert(line.qty<=row.onHand);
       costs[kind] = line.qty * Math.round(row.unitPriceUsd*100);
       assert.equal(costs[kind],Math.round(receipt.totalUsd*100));
       console.log('MODELED',rev,line.sku,line.qty,'x',line.unitPriceUsd,'=',line.lineTotalUsd);
