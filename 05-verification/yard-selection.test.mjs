@@ -96,3 +96,35 @@ test('confirm calls only the yards named in the preview', async (t) => {
   }
   assert.equal(calls.length, 2);
 });
+
+test('a new preview drops an expired preview token', async (t) => {
+  const calls = [];
+  const server = await start(calls);
+  t.after(() => server.close());
+  const preview = await (await post(server, '/v1/home-1/fanout', {
+    action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
+  })).json();
+  const realNow = Date.now;
+  let next;
+  Date.now = () => realNow() + 16 * 60 * 1000;
+  try {
+    next = await (await post(server, '/v1/home-1/fanout', {
+      action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
+    })).json();
+  } finally {
+    Date.now = realNow;
+  }
+  assert.notEqual(next.token, preview.token);
+  const gone = await (await post(server, '/v1/home-1/fanout', {
+    action: 'confirm', token: preview.token, packageIds: preview.packageIds,
+    revisions: preview.revisions, targetNodeIds: preview.targetNodeIds,
+  })).json();
+  assert.equal(gone.error, 'PREVIEW_REQUIRED');
+  assert.equal(gone.transmitted, false);
+  const still = await (await post(server, '/v1/home-1/fanout', {
+    action: 'confirm', token: next.token, packageIds: next.packageIds,
+    revisions: next.revisions, targetNodeIds: next.targetNodeIds,
+  })).json();
+  assert.equal(still.transmitted, true);
+  assert.equal(calls.length, 1);
+});
