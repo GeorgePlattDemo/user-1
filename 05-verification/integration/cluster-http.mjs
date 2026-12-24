@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startCluster } from '../start-cluster.mjs';
-import { validateStoreAnswer } from '../../store-one-main/20-runtime/system/store-consumer.mjs';
-import { requestFor } from '../04-home/window-request.mjs';
+import { startCluster } from '../../start-cluster.mjs';
+import { validateStoreAnswer } from '../../04-home/yard-client.mjs';
+import { requestFor } from '../../04-home/window-request.mjs';
 
 function cents(usd) { return Math.round(usd * 100); }
 function answer(comparison, nodeId, packageId) {

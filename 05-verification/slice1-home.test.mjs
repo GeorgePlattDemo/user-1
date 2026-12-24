@@ -9,8 +9,8 @@ import { buildWorkPackage, validateWorkPackage } from '../04-home/work-package.m
 import { homeServer } from '../server.mjs';
 
 const contracts = {
-  envelope: JSON.parse(readFileSync(new URL('../../store-one-main/20-runtime/contracts/envelope-v1.json', import.meta.url))),
-  codes: JSON.parse(readFileSync(new URL('../../store-one-main/20-runtime/contracts/refuse-codes-v1.json', import.meta.url))).codes,
+  envelope: JSON.parse(readFileSync(new URL('../contracts/store-one/store-contracts-1/envelope-v1.json', import.meta.url))),
+  codes: JSON.parse(readFileSync(new URL('../contracts/store-one/store-contracts-1/refuse-codes-v1.json', import.meta.url))).codes,
 };
 
 test('seeded whole-of-home packages validate against the cell envelope', () => {

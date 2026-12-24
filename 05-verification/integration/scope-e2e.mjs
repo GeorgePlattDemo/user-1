@@ -3,12 +3,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { replay, storeScript } from './boundary.mjs';
 
-const root = resolve(process.argv[2] || '../store-one');
-const store = join(root, '20-runtime/system/wood.mjs');
-const restricted = join(root, '20-runtime/system/wood-cut-only.mjs');
-const { estimate } = await import(pathToFileURL(join(root, '14-manufacturing-core/estimate.mjs')));
+const store = storeScript('wood.mjs');
+const restricted = storeScript('wood-cut-only.mjs');
 const cli = fileURLToPath(new URL('../../04-home/wood.mjs', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'scope-'));
 const run = (cmd, caseName, ...args) => execFileSync(process.execPath, [cli, cmd, join(dir, caseName), ...args]);
@@ -24,7 +23,7 @@ try {
     run('decide','fit',rev,'acknowledge');
     run('export','fit',rev);
     const { input, answer, decision, measurements } = packet('fit',rev);
-    const actual = estimate(input.definition).answer;
+    const actual = replay('estimate', { definition: input.definition }).answer;
     assert.deepEqual(answer.manufacturing, actual);
     assert.equal(actual.status, 'REFUSED');
     assert.equal(actual.Q, null);
@@ -63,7 +62,7 @@ try {
   assert.deepEqual(decision.agreedCustomerWork,answer.unfinished);
   assert.deepEqual(laborScope.offered,['MITER_LIMITED']);
   assert.deepEqual(laborScope.remainingCustomerWork.map(x=>x.feature.featureId),input.definition.manifest.featureIds);
-  const plan = estimate(answer.proposed);
+  const plan = replay('estimate', { definition: answer.proposed });
   assert.equal(plan.answer.complete,true);
   assert.equal(plan.answer.operations.filter(x=>x.kind === 'SAW_ON').length,3);
   assert(!plan.answer.operations.some(x=>x.category === 'SPOT'));

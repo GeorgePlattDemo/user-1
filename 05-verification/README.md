@@ -9,7 +9,7 @@ python3 05-verification/browser.py
 
 Use Node 24. The optional browser check requires Python with Playwright and its Chromium installation, or set CHROMIUM to a compatible executable path. It serves only on loopback in a fresh browser context. It exercises owner input, conflicts, sharing preference reversal, project promotion, checkpoint, export, invalid import, restoration, mobile width and absence of outbound requests. It checks the library link without visiting the remote service.
 
-The workflow `.github/workflows/user-1.yml` runs `npm test` and the five integration scripts against Store One commit `39afbb99eabc27b83416e6dbd8fa3ac0774576e5`. It does not run the browser checks. These checks do not establish account isolation, professional verification, authentic records, live assistant behavior, remote System availability or supplier authorization.
+The workflow `.github/workflows/user-1.yml` runs `npm test` and a startup check with no Store One checkout. A second job checks out Store One commit `8b6503d4f58f9f6c3033170b0a8981ad630fc153` and runs the integration scripts over HTTP, with `STORE_ROOT` set. It does not run the browser checks. These checks do not establish account isolation, professional verification, authentic records, live assistant behavior, remote System availability or supplier authorization.
 
 The checks also pin the complete custody note, exercise v1 conversion, reject invalid design references, open all five activity panels and verify that a stale design warning survives export and restore without appearing in a different project's panel.
 

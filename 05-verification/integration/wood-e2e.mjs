@@ -5,15 +5,14 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, existsSync, rmSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { check } from '../../04-home/model.mjs';
+import { replay as askStore, storeScript } from './boundary.mjs';
 
-const store = resolve(process.argv[2] || '../store-one');
+const store = storeScript('wood.mjs');
 const load = f => JSON.parse(readFileSync(f, 'utf8'));
 const digest = o => createHash('sha256').update(JSON.stringify(o)).digest('hex');
 const cli = fileURLToPath(new URL('../../04-home/wood.mjs', import.meta.url));
-const { estimate } = await import(pathToFileURL(join(store, '14-manufacturing-core/estimate.mjs')));
-const { default: Adapter } = await import(pathToFileURL(join(store, '20-runtime/adapters/store-one-adapter.mjs')));
 const dir = mkdtempSync(join(tmpdir(), 'wood-e2e-'));
 const home = join(dir, 'record');
 const run = (cmd, ...args) => execFileSync(process.execPath, [cli, cmd, home, ...args]);
@@ -32,7 +31,7 @@ try {
     blocked('decide', rev, 'accept-budget');
     blocked('ask', rev, join(dir, 'absent-store'));
     if (i) blocked('export', 'r1');
-    run('ask', rev, join(store, '20-runtime/system/wood.mjs'));
+    run('ask', rev, store);
     blocked('export', rev);
     blocked('decide', 'r0', 'accept-budget');
     assert(!existsSync(join(home, rev + '.packet.json')));
@@ -95,16 +94,17 @@ try {
       assert.deepEqual(definition, prior);
     }
     // Recompute independently from the unmodified request and the two declared sources.
-    const { answer: plan, audit } = estimate(definition);
+    const { answer: plan, audit } = askStore('estimate', { definition });
     const line = answer.material.lines[0];
-    const rack = new Adapter();
-    const direct = await rack.evaluate({
-      jobId: d.configurationId, revisionId: rev, sku: line.sku, qty: plan.selectedStock[0].qty,
-      lengthIn: d.definedWorkpieceLengthIn, operations: d.requiredOps,
+    const direct = askStore('evaluate', {
+      job: {
+        jobId: d.configurationId, revisionId: rev, sku: line.sku, qty: plan.selectedStock[0].qty,
+        lengthIn: d.definedWorkpieceLengthIn, operations: d.requiredOps,
+      },
     });
+    const offer = askStore('line', { sku: line.sku });
     assert.equal(direct.status, 'SUPPORTABLE');
     assert.deepEqual({ ...direct, evaluatedAt: answer.material.evaluatedAt }, answer.material);
-    const offer = rack.catalog.items.find(item => item.sku === line.sku);
     assert.equal(offer.lengthIn, plan.selectedStock[0].stockL_in);
     assert.equal(plan.selectedStock[0].qty, 1);
     assert.equal(line.qty, 1);
@@ -116,12 +116,12 @@ try {
     assert.equal(answer.manufacturing.seconds, plan.time.totalSeconds);
     const noSource = structuredClone(input);
     delete noSource.provenance.confidence;
-    const hold = JSON.parse(execFileSync(process.execPath, [join(store, '20-runtime/system/wood.mjs')],
+    const hold = JSON.parse(execFileSync(process.execPath, [store],
       { input: JSON.stringify(noSource) }));
     assert.equal(hold.status, 'UNRESOLVED');
     assert.equal(hold.code, 'PROVENANCE_INCOMPLETE');
     assert(!hold.budget);
-    const replay = JSON.parse(execFileSync(process.execPath, [join(store, '20-runtime/system/wood.mjs')],
+    const replay = JSON.parse(execFileSync(process.execPath, [store],
       { input: JSON.stringify(input) }));
     for (const a of [answer, replay]) {
       delete a.evaluatedAt;
