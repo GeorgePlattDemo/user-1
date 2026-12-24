@@ -28,7 +28,7 @@ python3 05-verification/window-browser.py
 cmp 04-home/window-pilot.json ../store-one/20-runtime/examples/window-pilot.json
 ```
 
-Only the last command needs a sibling Store One checkout with the matching increment. To reproduce the answers, run the Store One generator described in 20-runtime/docs/SPECIALTY-MANUFACTURER.md. The browser checks SHA-256 of the exact local snapshot on localhost or HTTPS. It never computes prices. If the snapshot changes, review it against its Store source before changing the expected digest. A digest confirms a byte match only.
+Only the last command needs a sibling Store One checkout with the matching increment. To reproduce the answers, run the Store One generator described in that checkout at `../store-one/20-runtime/docs/SPECIALTY-MANUFACTURER.md`. The browser checks SHA-256 of the exact local snapshot on localhost or HTTPS. It never computes prices. If the snapshot changes, review it against its Store source before changing the expected digest. A digest confirms a byte match only.
 
 ## Local HTTP exercise with Store One
 
