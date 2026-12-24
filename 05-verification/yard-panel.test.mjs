@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { homeServer } from '../server.mjs';
-import { checkedYardIds, yardChoiceText, yardControl } from '../04-home/intake-live.mjs';
+import { checkedYardIds, yardChoiceText, yardControl, intakePanelHtml, summarizeIntake } from '../04-home/intake-live.mjs';
+import { readFileSync } from 'node:fs';
 import { interpret } from '../04-home/helper.mjs';
 
 const origin = 'https://demo.example';
@@ -60,4 +61,19 @@ test('the helper asks which yards and does not call all of them', async (t) => {
   assert.deepEqual(one.result.targetNodeIds, ['yard-full']);
   assert.equal(one.result.transmitted, false);
   assert.equal(calls.length, 0);
+});
+
+test('the intake panel is grouped and the raw JSON stays one click away', () => {
+  const html = intakePanelHtml();
+  for (const step of ['1. Ingestion and record', '2. Validation', '3. Disclosure preview', '4. Confirm or cancel', '5. Yard answers and accept']) {
+    assert.match(html, new RegExp(step.replace(/[.]/g, '\\.')));
+  }
+  assert.match(html, /Show raw JSON/);
+  assert.match(html, /id="live-yards"/);
+  assert.match(readFileSync(new URL('../04-home/home.css', import.meta.url), 'utf8'), /#guest \[hidden\] \{ display: none !important; \}/);
+  const summary = summarizeIntake({
+    status: 200,
+    data: { transmitted: false, error: 'TARGET_YARDS_REQUIRED', targetNodeIds: [] },
+  });
+  assert.equal(summary, 'Choose at least one yard. Nothing was sent.');
 });

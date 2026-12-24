@@ -34,7 +34,8 @@ export function consequenceHtml(payload) {
   const answer = payload?.answer;
   if (!answer) {
     const reason = payload?.reason || "No yard answer yet.";
-    return '<p class="status-chip" data-status="Unknown">Unresolved</p><p>' + esc(reason) + "</p>";
+    return '<p class="status-chip" data-status="Unknown">Unresolved</p><p>' + esc(reason) +
+      '</p><details><summary>Show raw JSON</summary><pre class="mono">' + esc(JSON.stringify(payload, null, 2)) + "</pre></details>";
   }
   const marks = [answer.status, answer.priceBasis, answer.simulated ? "simulated" : ""].filter(Boolean);
   let html = '<p class="status-chip" data-status="Unknown">' + esc(marks.join(" · ")) + "</p>";
@@ -42,6 +43,8 @@ export function consequenceHtml(payload) {
     html += '<p class="consequence">' + esc(money(answer.budget.totalCents)) + "</p>";
     html += "<p>MODELED · simulated · not an order</p>";
   }
+  if (answer.requestHash) html += '<p class="mono">Request ' + esc(answer.requestHash) + "</p>";
+  if (answer.revision) html += "<p>Revision " + esc(answer.revision) + "</p>";
   if (answer.code) {
     html += '<div class="refusal" role="region" aria-label="Refusal"><p class="mono">' + esc(answer.code) +
       "</p><p>" + esc(answer.explanation || "Unknown — empty means the answer has not been supplied.") +
@@ -51,6 +54,7 @@ export function consequenceHtml(payload) {
     html += "<ul>" + answer.unfinished.map(row =>
       "<li>" + esc(row.partId) + " · " + esc(row.feature?.featureId) + " · " + esc(row.responsible) + " · " + esc(row.task) + "</li>").join("") + "</ul>";
   }
+  html += '<details><summary>Show raw JSON</summary><pre class="mono">' + esc(JSON.stringify(payload, null, 2)) + "</pre></details>";
   return html;
 }
 

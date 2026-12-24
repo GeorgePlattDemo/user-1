@@ -400,6 +400,7 @@ header nav a {
 }
 #guest { overflow-x: clip; }
 #guest label, #guest .check { display: block; margin: 8px 0 16px; }
+#guest [hidden] { display: none !important; }
 #guest button, #guest select, #guest input { min-height: 44px; }
 #guest .consequence { font-size: 32px; font-weight: 700; margin: 8px 0; }
 #guest .refusal {
