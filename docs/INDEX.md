@@ -1,11 +1,13 @@
 # User-1 document index
 
-This index says which document is current. It does not replace a dated record. Root `README.md` and `AGENTS.md` were not edited.
+This index says which document is current. It does not replace a dated record. Root `README.md` and `AGENTS.md` carry the coordinated definitions release condition.
 
 ## Current
 
 | Topic | Document |
 |---|---|
+| Coordinated definition authority | [Program definitions](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md) and [release condition and local reading profile](../02-governance/README.md); System definitions control until activation |
+| Local status and refusal profile | [01-definitions/STATUS-AND-REFUSALS.md](../01-definitions/STATUS-AND-REFUSALS.md) |
 | Contract byte pin | [contracts/store-one/PIN.md](../contracts/store-one/PIN.md) and [contracts/store-one/PIN.json](../contracts/store-one/PIN.json) |
 | How to run the checks | [05-verification/README.md](../05-verification/README.md) |
 | No Store One import | [04-home/SEPARATION-2026-12-24.md](../04-home/SEPARATION-2026-12-24.md) |
@@ -31,9 +33,9 @@ The stock and price files are in Store One, not here. The path is Store One `20-
 
 `B1` through `B6`, `D1` through `D4`, and `NARRATIVE.md` are increment records. `skills/` is the helper's reference set. `03-helper/critical-fit-alcove-agent-evaluation.md` is the evaluation record.
 
-## Shared copies
+## Preserved shared copies
 
-These files match the Store One copies byte for byte. They were not edited. Links inside them still name `SYSTEM-MASTER.md`, `src/system/`, and other program paths that are not in this repository.
+These files match the Store One origin copies byte for byte and remain pinned, not new definition or governance authorities. The System definitions snapshot preserves the predecessor vocabulary after the coordinated Program release becomes controlling; copied AGENTS and helper guidance remain historical records. Links inside them still name `SYSTEM-MASTER.md`, `src/system/`, and other program paths that are not in this repository. See the [source register](../02-governance/README.md) for their exact identities.
 
 | This repository | Store One |
 |---|---|
