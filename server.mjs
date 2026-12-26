@@ -343,7 +343,10 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
         }
         const tools = {
           get_home_record: () => twin.ensure(message.ownerId || owner),
-          update_home_measurement: (args) => args.opening ? twin.saveOpening(message.ownerId || owner, args.opening) : twin.saveRoom(message.ownerId || owner, args.room),
+          update_home_measurement: () => ({
+            saved: false,
+            ask: "No record changed. Verify the dimensions and units before using the manual save controls in step 1. Those controls save the preset hall or W-002 only.",
+          }),
           validate_configurator_spec: () => {
             const exported = twin.export(message.ownerId || owner, contracts);
             return exported.packages.map((pkg) => ({ packageId: pkg.packageId, kind: pkg.kind, ...validateWorkPackage(pkg, contracts) }));
@@ -363,7 +366,9 @@ export function homeServer(origin, token, transport = fetch, woodToken = null, t
           accept_node_offer: async () => ({ transmitted: false, error: "OWNER_CONFIRMATION_REQUIRED", purchase: false }),
           export_work_package: () => twin.export(message.ownerId || owner, contracts),
         };
-        return send(200, await runHelper(message, tools));
+        const answer = await runHelper(message, tools);
+        if (answer.tool === "update_home_measurement") answer.status = answer.result.ask;
+        return send(200, answer);
       } catch (error) {
         return send(400, { error: error.message });
       }
