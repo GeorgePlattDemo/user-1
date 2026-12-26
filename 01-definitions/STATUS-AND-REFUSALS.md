@@ -1,8 +1,6 @@
 # Status terms and refusal reason codes
 
-This file is the local campaign profile for the status vocabulary and refusal reason codes used by User-1 and Store One. It records the contract’s labels and meanings; it is not an independent definition authority after the release condition in Rule 5 is met. Cross-link rather than copy.
-
-See [Program definitions](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md) for the coordinated definition release. Until the release line `Controlling Program-wide definitions release · STB-DEFINITIONS-2.0` is published on Program main, the existing System vocabulary remains controlling. The [preserved System snapshot](DEFINITIONS.md) retains the source for this campaign. Store owns what it can supply and why it refuses.
+This profile records local status and refusal labels. [Program Definitions 2.0](../02-governance/README.md) governs shared meaning. Each Store determines its capabilities and explains refusals.
 
 ## Shared status vocabulary
 
@@ -39,8 +37,14 @@ These are the campaign’s local contract codes. Additional codes require explic
 
 ## Cross-links
 
-- Shared vocabulary: [Program definitions](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md) (subject to the release condition above)
+- Shared vocabulary: [Program definitions](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md)
 - Preserved System snapshot: [DEFINITIONS.md](DEFINITIONS.md)
 - User-1 narrative: [../NARRATIVE.md](../NARRATIVE.md)
 - Store One narrative: https://github.com/GeorgePlattDemo/store-one/blob/main/NARRATIVE.md
 - Local skills library (trade guidance for fenced helper only): [../skills/README.md](../skills/README.md)
+
+## Record compatibility
+
+[Home records](../04-home/model.mjs) use Reported, Estimated, Dated, Conflicting, Owner checked and Unknown. The seven terms above describe the target vocabulary. [B2](../B2-SELECTIVE-INTAKE.md) proposes a mapping. Do not convert stored values without an approved mapping and transition tests.
+
+[D3-CONSISTENCY.md](https://github.com/GeorgePlattDemo/user-1/blob/a84e2ad2cb2aeb87593d8e80f052aa1b70f68d1c/D3-CONSISTENCY.md) recorded no executable uptake of the campaign codes at that revision. Check [current coverage](../05-verification/README.md) before relying on a code. B1 and C3 used MODELED prices from Store One `09-inventory/stock.csv`. Use “individually defined work” and User-1 / Home-1, without size labels or named personas.

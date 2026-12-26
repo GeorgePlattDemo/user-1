@@ -64,3 +64,15 @@ server retain the offline and loopback modes described above.
 When changing origins, export the local record from the original site before retiring it.
 Import it on the new site only after reviewing the replacement prompt. Browser storage
 does not follow a domain change.
+
+## Campaign coverage
+
+| Requirement | Evidence and remaining checks |
+|---|---|
+| Reject incomplete provenance | [Wood integration](integration/wood-e2e.mjs) removes confidence and expects `UNRESOLVED` with `PROVENANCE_INCOMPLETE`. Check absent provenance separately. |
+| Preserve conflicting measurements | [Browser](browser.py) checks the conflict display. Export and reimport must retain both values and conflict status. Round trip unverified. |
+| Verify all seven status transitions | [Status profile](../01-definitions/STATUS-AND-REFUSALS.md) lists the labels. Mapping and transition coverage remain open. |
+| Require recorded agreement before accepting a partial offer | [Scope](integration/scope-e2e.mjs) and [HTTP](integration/wood-http.mjs) exercise partial offers. Verify persistent agreement separately. |
+| Export complete brace and alcove packages | Full [B6](../B6-WORK-PACKAGE-EXPORT.md) field coverage remains unverified. |
+
+Original test gaps and campaign limits are preserved in [D2-TESTS.md](https://github.com/GeorgePlattDemo/user-1/blob/a84e2ad2cb2aeb87593d8e80f052aa1b70f68d1c/D2-TESTS.md).
