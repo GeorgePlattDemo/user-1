@@ -1,19 +1,19 @@
 # User-1 document index
 
-This index says which document is current. It does not replace a dated record. Root `README.md` and `AGENTS.md` carry the coordinated definitions release condition.
+Program owns research, shared architecture and [Definitions 2.0](../02-governance/README.md). Use the local implementation and verification guides below. Dated records describe their own revisions.
 
 ## Current
 
 | Topic | Document |
 |---|---|
-| Coordinated definition authority | [Program definitions](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md) and [release condition and local reading profile](../02-governance/README.md); System definitions control until activation |
+| Helper authority | [Static guidance, server behavior and owner controls](../03-helper/README.md) |
 | Local status and refusal profile | [01-definitions/STATUS-AND-REFUSALS.md](../01-definitions/STATUS-AND-REFUSALS.md) |
 | Contract byte pin | [contracts/store-one/PIN.md](../contracts/store-one/PIN.md) and [contracts/store-one/PIN.json](../contracts/store-one/PIN.json) |
 | How to run the checks | [05-verification/README.md](../05-verification/README.md) |
 | No Store One import | [04-home/SEPARATION-2026-12-24.md](../04-home/SEPARATION-2026-12-24.md) |
 | Yard choice | [04-home/YARD-SELECTION-2026-12-24.md](../04-home/YARD-SELECTION-2026-12-24.md) |
 | Wood route projection | [04-home/WOOD-INTAKE-2026-12-24.md](../04-home/WOOD-INTAKE-2026-12-24.md) |
-| Accept caller | [04-home/ACCEPT-CALLER-2026-12-24.md](../04-home/ACCEPT-CALLER-2026-12-24.md), with the later fact in [04-home/EDITION-2026-12-24.md](../04-home/EDITION-2026-12-24.md) |
+| Acceptance and recipient selection | [Merged edition and pin identities](../04-home/EDITION-2026-12-24.md) |
 | Select edition and the two pins | [04-home/EDITION-2026-12-24.md](../04-home/EDITION-2026-12-24.md) |
 | Custody record | [06-custody/README.md](../06-custody/README.md) |
 
@@ -25,17 +25,17 @@ The integration job is a different pin. It checks Store One out at `ce46279b8662
 
 ## Stock data path
 
-The stock and price files are in Store One, not here. The path is Store One `20-runtime/data/price-seeds.json` and `generation-rules.json`, then `generate-catalog.mjs`, `pad-catalog.mjs`, and `admin-cli.mjs pins`. This repository only sees the result over HTTP. The Store One index is `docs/INDEX.md` in that repository.
+[Store One inventory authority](https://github.com/GeorgePlattDemo/store-one/blob/main/20-runtime/docs/INVENTORY-AUTHORITY.md) identifies stock, eligibility and prices. User-1 receives independent answers over HTTP.
 
 ## Dated records, left as written
 
 [04-home/STATUS-2026-12-23.md](../04-home/STATUS-2026-12-23.md) and [04-home/CONTINUITY.md](../04-home/CONTINUITY.md) still contain the 23 December statements about an unbound accept and an unregistered profile. [04-home/ACCEPT-CALLER-2026-12-24.md](../04-home/ACCEPT-CALLER-2026-12-24.md) still says pull request 13 was not merged. [04-home/EDITION-2026-12-24.md](../04-home/EDITION-2026-12-24.md) names what changed and which pull request. It does not replace those files.
 
-`B1` through `B6`, `D1` through `D4`, and `NARRATIVE.md` are increment records. `skills/` is the helper's reference set. `03-helper/critical-fit-alcove-agent-evaluation.md` is the evaluation record.
+B1–B6, D1, [D4](../D4-FINAL-REPORT.md) and `NARRATIVE.md` record earlier work. See [verification](../05-verification/README.md) for D2 and [status mapping](../01-definitions/STATUS-AND-REFUSALS.md) for D3. B4 describes design goals. The Helper guide above describes current behavior.
 
 ## Preserved shared copies
 
-These files match the Store One origin copies byte for byte and remain pinned, not new definition or governance authorities. The System definitions snapshot preserves the predecessor vocabulary after the coordinated Program release becomes controlling; copied AGENTS and helper guidance remain historical records. Links inside them still name `SYSTEM-MASTER.md`, `src/system/`, and other program paths that are not in this repository. See the [source register](../02-governance/README.md) for their exact identities.
+These files match the Store One origin copies byte for byte and remain pinned, not new definition or governance authorities. The System definitions snapshot preserves the predecessor vocabulary under Definitions 2.0. Copied AGENTS and helper guidance remain historical records. Links inside them still name `SYSTEM-MASTER.md`, `src/system/`, and other program paths that are not in this repository. See the [source register](../02-governance/README.md) for their exact identities.
 
 | This repository | Store One |
 |---|---|
@@ -44,11 +44,3 @@ These files match the Store One origin copies byte for byte and remain pinned, n
 | [02-governance/new-system/AGENTS.md](../02-governance/new-system/AGENTS.md) | `02-governance/02-new-system/AGENTS.md` |
 | [02-governance/store-zero/AGENTS.md](../02-governance/store-zero/AGENTS.md) | `02-governance/03-store-zero/AGENTS.md` |
 | [03-helper/AI-ASSISTED-INTAKE.md](../03-helper/AI-ASSISTED-INTAKE.md) | `03-specifications/AI-ASSISTED-INTAKE.md` |
-
-## Links and commands repaired
-
-`05-verification/README.md` told the reader to open `20-runtime/docs/SPECIALTY-MANUFACTURER.md` inside this repository. That file is not here. The sentence now names the sibling checkout `../store-one/20-runtime/docs/SPECIALTY-MANUFACTURER.md`. The `cmp` command beside it was already a sibling path and was left as written.
-
-## Not removed
-
-Nothing was deleted. The broken links inside the shared copies stay, because those files are pinned copies. The increment records stay.

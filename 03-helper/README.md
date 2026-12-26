@@ -1,11 +1,10 @@
 # STB Helper across the home
 
-The current guide uses local prompts selected by the page and intake section. It starts off. No model, background processing, record transmission or agent action runs. [System’s full specification](AI-ASSISTED-INTAKE.md) and [Program’s critical-fit experiment](critical-fit-alcove-agent-evaluation.md) govern the respective source examples.
+The static guide starts off and displays local prompts. The [server Helper](../04-home/helper.mjs) reads [trade guidance](../skills/README.md) and can answer locally. With a configured model key it may send the message, rules, skill excerpts and tool results to the configured provider. Local fallback can follow a failed call.
 
-Local trade guidance for the fenced helper lives in the [skills library](../skills/README.md). It is zero-token by default, loaded only for the relevant section, and produces Interpreted proposals only.
+Both paths offer Interpreted suggestions. Only an explicit owner action saves a measurement. Neither path confirms facts, accepts a quote or authorizes work. [Authority tests](../05-verification/helper-authority.test.mjs) use a mocked model.
 
-The 23 December home increment is indexed in [the home status](../04-home/STATUS-2026-12-23.md). The helper still does not send the record or accept a quote. The unimplemented months are in [CONTINUITY.md](../04-home/CONTINUITY.md).
-
+[B4](../B4-HELPER.md) still calls for owner control over visible facts, explanations linked to the affected record and the option to dismiss or continue independently. Do not assume per-fact provider controls are implemented. [Intake](AI-ASSISTED-INTAKE.md) and [critical fit](critical-fit-alcove-agent-evaluation.md) are source examples.
 
 ## Design for additional projects
 
