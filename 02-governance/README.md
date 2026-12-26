@@ -1,6 +1,21 @@
 # Source register
 
-Read [Program](https://github.com/GeorgePlattDemo/3d-solutions-program) for the research objective and [System](https://github.com/GeorgePlattDemo/new-system) for shared meaning. These six complete snapshots preserve their original owners and paths. Use the original links for relative references inside a snapshot. Upstream changes require an explicit comparison and review before replacement.
+## Current shared vocabulary and local reading profile
+
+Read [Program](https://github.com/GeorgePlattDemo/3d-solutions-program) for the research objective and [Program definitions](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md) for the coordinated vocabulary. Under [Rule 5](../AGENTS.md), the Program document becomes controlling when Program main publishes the release line `Controlling Program-wide definitions release · STB-DEFINITIONS-2.0` (or an expressly adopted successor). Until then [System definitions](https://github.com/GeorgePlattDemo/new-system/blob/main/docs/DEFINITIONS.md) remain controlling. Neither this local profile nor a preserved snapshot is a second definition authority after activation. The coordinated `STB-DEFINITIONS-2.0` candidate has Git blob `67ef0b248ee6f9efceeae2ec671a02c987e9b2a5` at Program `docs/DEFINITIONS.md`; verify that exact identity at activation. Review and explicitly adopt successors before changing this release reference. This is a documentary identity, not a change to either runtime pin.
+
+| User-1 concern | Program reading | Local source and responsibility |
+| --- | --- | --- |
+| Owner authority and retained home context | §§1–3 | [Home record](../04-home/README.md), household intent, explicit owner choices, source dates, revisions and unknowns |
+| Disclosure, assistance and consent | §§6–7 | [Helper](../03-helper/README.md) and owner-controlled sharing; suggestions remain interpreted until human confirmation |
+| Independent supplier interface | §§8–9 | [Store One contract byte pin](../contracts/store-one/PIN.md) and [status/refusal profile](../01-definitions/STATUS-AND-REFUSALS.md); preserve returned values, reason codes and revision evidence |
+| Inherited engineering meaning and change control | §§12–13 | [System](https://github.com/GeorgePlattDemo/new-system) reference application and [verification](../05-verification/README.md); no local reinterpretation of the job or a second supplier answer |
+
+This profile directs readers to the governing sources, not to new meanings. A definition release is a documentary authority change, not permission to change runtime behavior, contract pins, commercial authorization or physical release. Resolve any material conflict by the responsible owner before changing implementation.
+
+## Preserved source snapshots
+
+These six complete snapshots preserve their original owners, dates, meanings, paths and byte identities. Use the original links for relative references inside a snapshot. The System definition copy is the exact predecessor for this campaign; the copied AGENTS and helper guidance are historical evidence, not independent current instructions. Upstream changes require an explicit comparison and review before replacement.
 
 | Document | Fixed source | Git blob |
 | --- | --- | --- |
@@ -30,4 +45,4 @@ The [Review intake](https://github.com/GeorgePlattDemo/scan-to-build-review/blob
 
 ## Authority
 
-User-1 holds household context and intentions. System remains responsible for job meaning, customer decisions and job records. Each Store supplies its own answer. The project table may eventually reference those records with consent. Neither an imported claim nor a click on an outbound link is supplier evidence. Store One's separate development branch is outside this change.
+User-1 holds household context and intentions. Under Rule 5, Program owns common semantics upon activation; System/User remain responsible for applying job meaning, customer decisions and job records in their respective implementations. Each Store supplies its own answer. The project table may eventually reference those records with consent. Neither an imported claim nor a click on an outbound link is supplier evidence. Store One remains an independent implementation; its runtime and the contract-byte and HTTP integration pins are unchanged by this migration.
