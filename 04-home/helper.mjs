@@ -67,11 +67,7 @@ export function interpret(message) {
   if (/\bexport\b/.test(lower)) return { tool: 'export_work_package', args: {} };
   const accept = lower.match(/\baccept\b(?:\s+([a-z0-9-]+))?/);
   if (accept) return { tool: 'accept_node_offer', args: {} };
-  const room = text.match(/room\s+(room-[a-z0-9-]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)/i);
-  if (room) return { tool: 'update_home_measurement', args: { room: { id: room[1], name: room[1], lengthIn: Number(room[2]), widthIn: Number(room[3]), heightIn: Number(room[4]) } } };
-  const opening = text.match(/opening\s+([WD]-\d{3})\s+(room-[a-z0-9-]+)\s+(window|door)\s+([0-9.]+)\s+([0-9.]+)/i);
-  if (opening) return { tool: 'update_home_measurement', args: { opening: { id: opening[1], roomId: opening[2], kind: opening[3].toLowerCase(), widthIn: Number(opening[4]), heightIn: Number(opening[5]), sillHeightIn: 0 } } };
-  if (/\broom\b/.test(lower)) return { tool: null, reply: 'Room edit: room room-hall 120 48 96' };
+  if (/\b(room|opening)\b/.test(lower)) return { tool: 'update_home_measurement', args: {} };
   return { tool: null, reply: 'No matching intake action. Use load, validate, quote, accept yard-service, export, or a room measurement.' };
 }
 
@@ -123,6 +119,10 @@ async function llmRound(message, baseline, tools, key) {
       try { args = JSON.parse(call.function?.arguments || '{}'); } catch { args = {}; }
       const result = await callTool(name, args, tools);
       called.push({ tool: name, result });
+      // Keep the manual-save instruction authoritative even if the model would claim success.
+      if (name === 'update_home_measurement') {
+        return { mode: 'llm', baseline: publicBaseline(baseline), called, tool: name, result, reply: result.ask };
+      }
       messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result).slice(0, 12000) });
     }
   }
