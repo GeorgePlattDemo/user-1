@@ -1,8 +1,10 @@
+import { createServer } from 'node:http';
+import { fanOutWorkPackage } from '../04-home/yard-client.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { homeServer } from '../server.mjs';
-import { disclosedRevision, approvalRevision } from '../04-home/disclosure.mjs';
+import { disclosedRevision, approvalRevision, projectForStore } from '../04-home/disclosure.mjs';
 import { openTwin } from '../04-home/twin.mjs';
 import { buildWorkPackage } from '../04-home/work-package.mjs';
 
@@ -29,7 +31,7 @@ test('the disclosed revision matches the store contract and is not the private m
   const twin = openTwin(':memory:');
   const pkg = buildWorkPackage(twin.ensure('home-1'), 0);
   twin.close();
-  const disclosed = '162e73eb61c0e0d95ee6df1085f52d290f4f7045bba75f62f3b61a8ef6c11da2';
+  const disclosed = '3097332d891ec3e387b8ae55ea15d090082d696b125254635ffc20e0a9082e9e';
   assert.equal(disclosedRevision(pkg), disclosed);
   assert.notEqual(disclosedRevision(pkg), approvalRevision(pkg));
 });
@@ -40,16 +42,17 @@ test('accept sends the held disclosed revision and rejects a receipt that does n
   let supplier = 'wrong-yard';
   const server = await start(async (url, init) => {
     const body = JSON.parse(init.body);
+    const pin = 'sha256:' + 'a'.repeat(64);
     if (body.packages) {
       const [pkg] = body.packages;
-      const pin = 'sha256:' + 'a'.repeat(64);
+
       return { ok: true, status: 200, json: async () => ({
-        storePort: 'StorePort-v2', contractVersion: 'store-node-reply-v1', revisions: [disclosedRevision(pkg)],
+        displayName:'Full', participationLevel:'FULL_CELL', storePort: 'StorePort-v2', contractVersion: 'store-node-reply-v1', revisions: [disclosedRevision(pkg)],
         nodeId: supplier, answers: [{ contractVersion: 'store-answer-v1', jobId: pkg.packageId, revisionId: 'r1',
           evaluatedAt: new Date().toISOString(), catalogHash: pin, stockHash: pin, envelopeHash: pin,
-          status: 'SUPPORTABLE', totalUsd: 14.31, lines: [{ sku: 'spf', qty: 1, unitPriceUsd: 14.31, lineTotalUsd: 14.31 }] }],
+          priceBasis: 'MODELED', notes:[], status: 'SUPPORTABLE', totalUsd: 14.31, lines: [{ sku: 'spf', qty: 1, unitPriceUsd: 14.31, lineTotalUsd: 14.31 }] }],
         offers: [{ schema: 'store-offer-v2', id: 'offer1', packageId: pkg.packageId, nodeId: 'yard-full',
-          revisionId: 'r1', location: 'FULL', method: 'pickup', terms: { E01: 'priced' }, publication: 1,
+          revisionId: 'r1', location: 'FULL', method: 'pickup', terms: { B01:'priced', E01:'priced', E07:'priced', B08:'included' }, publication: 1,
           approvalRevision: disclosedRevision(pkg), totalCents: 1431, physicalRelease: false,
           expiresAt: new Date(Date.now()+60000).toISOString() }],
       }) };
@@ -57,6 +60,8 @@ test('accept sends the held disclosed revision and rejects a receipt that does n
     bodies.push({ url: String(url), body });
     return {
       ok: true, status: 200, json: async () => (echo ? {
+        contractVersion: 'store-answer-v1', evaluatedAt: new Date().toISOString(), catalogHash: pin, stockHash: pin, envelopeHash: pin,
+        lines: [{sku:'spf',qty:1,unitPriceUsd:14.31,lineTotalUsd:14.31}],
         receiptId: 'R', revisionId: 'r1', jobId: body.package.packageId, physicalRelease: false, offer: body.offer,
         status: 'SUPPORTABLE', priceBasis: 'MODELED', totalUsd: 14.31,
         approvalRevision: body.approvalRevision, previewExpiresAt: body.previewExpiresAt,
@@ -149,4 +154,41 @@ test('a changed record or an expired preview does not call a yard', async (t) =>
   assert.equal(unknown.status, 409);
   assert.equal((await unknown.json()).error, 'TARGET_YARD');
   assert.equal(bodies.length, 0);
+});
+
+test('HTTP comparison discards malformed, oversized and unavailable supplier responses', async t => {
+  const twin = openTwin(':memory:');
+  const pkg = buildWorkPackage(twin.ensure('home-1'), 0);
+  twin.close();
+  const work = {schema:'authorized-work-v2', packages:[projectForStore(pkg)]};
+  const pin = 'sha256:' + 'a'.repeat(64);
+  const answer = {
+    contractVersion:'store-answer-v1', jobId:pkg.packageId, revisionId:pkg.revisionId,
+    evaluatedAt:new Date().toISOString(), catalogHash:pin, stockHash:pin, envelopeHash:pin,
+    status:'SUPPORTABLE', totalUsd:14.31, priceBasis:'MODELED', notes:[],
+    lines:[{sku:'SPF', qty:1, unitPriceUsd:14.31, lineTotalUsd:14.31}],
+  };
+  const reply = {contractVersion:'store-node-reply-v1', storePort:'StorePort-v2',
+    revisions:[disclosedRevision(pkg)], nodeId:'yard', displayName:'Test',
+    participationLevel:'FULL_CELL', offers:[], answers:[answer]};
+  let body = JSON.stringify(reply);
+  const yard = createServer((req,res) => {
+    req.resume();
+    res.setHeader('content-type','application/json');
+    res.end(body);
+  }).listen(0,'127.0.0.1');
+  t.after(() => yard.close());
+  await once(yard,'listening');
+  const nodes = [{nodeId:'yard', baseUrl:'http://127.0.0.1:' + yard.address().port}];
+  const compare = async () => (await fanOutWorkPackage(work,{nodes})).nodes[0];
+  assert.equal((await compare()).ok,true);
+  for (body of ['null','{','[]',' '.repeat(262145)+body,JSON.stringify({...reply,extra:true}),
+      ...[null,{}, {...answer,totalUsd:-1},{...answer,totalUsd:'14.31'}, {...answer,stockHash:[pin]}]
+        .map(value => JSON.stringify({...reply,answers:[value]}))]) {
+    const node = await compare();
+    assert.equal(node.ok,false);
+    assert.deepEqual(node.answers,[]);
+  }
+  await new Promise(resolve => yard.close(resolve));
+  assert.equal((await compare()).ok,false);
 });

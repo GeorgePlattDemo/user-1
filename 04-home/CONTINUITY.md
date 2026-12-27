@@ -2,7 +2,7 @@
 
 ## Current owner record
 
-User-1 keeps the home and its private revision. Each selected supplier receives only the confirmed disclosure over [StorePort v2](https://github.com/GeorgePlattDemo/store-one/blob/main/20-runtime/docs/RUNTIME-CONTRACT.md). The owner selects a specific offer. The Helper cannot send it, edit measurements or grant consent. View receipts to recover the supplier, scope, revision and modeled price. An uncertain response allows a receipt lookup only. No physical release follows.
+User-1 keeps the home and its private revision. Each selected supplier receives only the confirmed disclosure over [StorePort v2](https://github.com/GeorgePlattDemo/store-one/blob/main/20-runtime/docs/RUNTIME-CONTRACT.md). The owner selects a specific offer. The Helper cannot send it, edit measurements or grant consent. View receipts to recover the supplier, scope, revision and modeled price. Use View receipts to retry an uncertain decision with its original offer. A changed record or expired approval permits lookup only. The server uses an isolated browser cookie for a fictional workspace and a separate fixed home for the configured bearer. This demonstration does not authenticate real homeowners. No physical release follows.
 
 For a repeatable local rehearsal set `STB_DATA_DIR` to a private directory outside the checkout. Reuse it with the same supplier profiles to retain the owner key, home and separate yard databases. Standalone User-1 can use `HOME_DB` with a stable server token. Without persistent storage the demonstration is temporary. Use fictional records only.
 

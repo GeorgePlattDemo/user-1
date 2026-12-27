@@ -38,7 +38,7 @@ async function fixture(t, model) {
   t.after(() => {
     server.close();
     assert.deepEqual(external, []);
-    if (model) assert.equal(calls, 1);
+    assert.equal(calls, 0);
   });
   async function request(path, body, status = 200) {
     const response = await localFetch(base + path, {
@@ -64,7 +64,7 @@ for (const [label, input, model] of [
   ['direct room', { tool: measurement, args: { room } }],
   ['direct opening', { tool: measurement, args: { opening } }],
   ['model room', { message: negated }, { room }],
-  ['model opening', { message: 'Read this report' }, { opening }],
+  ['model opening', { message: 'Read this opening report' }, { opening }],
   ['model failure', { message: negated }, 'offline'],
 ]) {
   test('helper cannot save: ' + label, async t => {
@@ -75,7 +75,7 @@ for (const [label, input, model] of [
     const data = await request('helper', input);
     assert.deepEqual(await request('twin'), before);
     assert.deepEqual((await preview()).revisions, held.revisions);
-    assert.equal(data.mode, input.tool ? 'tool' : model && model !== 'offline' ? 'llm' : 'fallback');
+    assert.equal(data.mode, input.tool ? 'tool' : 'fallback');
     assert.equal(data.result.saved, false);
     assert.match(summarizeIntake({ status: 200, data }), /no record changed.*manual/i);
     assert.doesNotMatch(JSON.stringify([data.result, data.reply]), /lengthIn|sillHeightIn|I saved|120/);

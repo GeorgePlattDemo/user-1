@@ -14,9 +14,7 @@ export function buildWorkPackage(twin, projectIndex, at = '2026-12-23T12:00:00.0
   const project = twin?.record?.projects?.[projectIndex];
   const spec = twin?.packages?.find((p) => p.projectIndex === projectIndex);
   if (!project || !spec) {
-    const error = new Error('MISSING_REQUIRED_FACT');
-    error.refuseCode = 'MISSING_REQUIRED_FACT';
-    throw error;
+    throw Object.assign(new Error('MISSING_REQUIRED_FACT'), { refuseCode:'MISSING_REQUIRED_FACT' });
   }
   const keys = new Set(spec.measurementKeys || []);
   const ref = spec.entityRef || spec.openingId || null;
@@ -46,7 +44,7 @@ export function buildWorkPackage(twin, projectIndex, at = '2026-12-23T12:00:00.0
   }
   return {
     schema: packageSchema,
-    packageId: twin.ownerId + ':' + projectIndex,
+    packageId: (twin.ownerId.startsWith('demo-') ? 'home-1' : twin.ownerId) + ':' + projectIndex,
     projectIndex,
     projectName: project.name,
     projectType: project.type,
@@ -93,7 +91,11 @@ export function validateWorkPackage(pkg, contracts) {
   const d = pkg?.definition || {};
   const geometry = d.geometry || {};
   if (d.species && d.requestedSpecies && d.species !== d.requestedSpecies) add('MATERIAL_NOT_IN_CATALOG', 'species');
+  if (pkg?.measurements?.some(m => !measurementReady(m))) add('MISSING_REQUIRED_FACT', 'measurement');
   if (WOOD.has(pkg?.kind)) {
+    if (!d.requestedSpecies || !d.operations?.length || ![geometry.widthIn,geometry.thicknessIn].every(v => v > 0))
+      add('MISSING_REQUIRED_FACT','material or geometry');
+    if (pkg.kind !== 'outdoor' && (!d.grade || !d.machining)) add('MISSING_REQUIRED_FACT','grade or machining');
     if (!d.species) add('MISSING_REQUIRED_FACT', 'species');
     else if (limits.unsupportedSpecies?.includes(d.species) || (limits.supportedSpecies && !limits.supportedSpecies.includes(d.species))) {
       add('SPECIES_NOT_OFFERED', 'species');

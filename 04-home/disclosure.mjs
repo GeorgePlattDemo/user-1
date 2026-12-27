@@ -1,5 +1,5 @@
 // Owner disclosure. The stored work package stays complete. The wire copy does not.
-import { packageSchema } from './work-package.mjs';
+import { packageSchema, validateWorkPackage } from './work-package.mjs';
 import { createHash } from 'node:crypto';
 
 const withheld = [
@@ -24,6 +24,8 @@ export function projectForStore(pkg) {
     packageId: pkg.packageId,
     kind: pkg.kind,
     definition: {
+      laborScope: pkg.laborScope ?? pkg.definition?.laborScope,
+      exclusions: pkg.exclusions ?? pkg.definition?.exclusions,
       grade: pkg.definition?.grade ?? null,
       machining: machining ?? null,
       geometry: {
@@ -40,6 +42,12 @@ export function projectForStore(pkg) {
     },
   };
   const d = wire.definition;
+  if (d.laborScope) {
+    const { included, requested } = d.laborScope;
+    d.laborScope = { included, requested };
+    if (![...included,...requested,...d.exclusions].every(v => typeof v === 'string' && /^[A-Za-z _-]{1,40}$/.test(v)))
+      throw Error('Invalid service scope');
+  }
   for (const value of [wire.packageId, wire.kind, wire.revisionId, d.grade, d.species, d.requestedSpecies,
     d.providerId, ...d.operations, ...d.services, ...Object.values(d.geometry), ...Object.values(machining || {})])
     if (value != null && !['number','string'].includes(typeof value)) throw Error('Invalid disclosure field');
@@ -51,7 +59,7 @@ export function approvalRevision(pkg) {
     packageId: pkg.packageId,
     kind: pkg.kind,
     revisionId: pkg.revisionId,
-    definition: pkg.definition,
+    definition: pkg.definition, laborScope: pkg.laborScope, exclusions: pkg.exclusions, unresolved: pkg.unresolved,
     measurements: pkg.measurements || [],
   })).digest('hex');
 }
@@ -61,17 +69,21 @@ export function disclosedRevision(pkg) {
   return createHash('sha256').update(JSON.stringify(projectForStore(pkg))).digest('hex');
 }
 
-export function buildPreview(exported, packageIds) {
+export function buildPreview(exported, packageIds, contracts) {
   const wanted = new Set(packageIds || []);
   const selected = (exported?.packages || []).filter((pkg) => wanted.has(pkg.packageId));
   const missing = [...wanted].filter((id) => !selected.some((pkg) => pkg.packageId === id));
+  // Registration and offered species belong to each supplier, not the owner's reference profile.
+  const unresolved = selected.flatMap(pkg => validateWorkPackage(pkg, contracts).refusals
+    .filter(r => !['OPERATION_NOT_REGISTERED','SPECIES_NOT_OFFERED','LENGTH_EXCEEDS_ENVELOPE','WIDTH_EXCEEDS_ENVELOPE'].includes(r.code))
+    .map(r => ({ packageId: pkg.packageId, code: r.code, fact: r.fact })));
   const wire = { schema: 'authorized-work-v2', packages: selected.map(projectForStore) };
   const body = JSON.stringify(wire);
   return {
     schema: 'owner-disclosure-v1',
     transmitted: false,
     packageIds: selected.map((pkg) => pkg.packageId),
-    missing,
+    missing, unresolved,
     revisions: selected.map((pkg) => ({ packageId: pkg.packageId, revision: approvalRevision(pkg) })),
     disclosedRevisions: selected.map((pkg) => ({ packageId: pkg.packageId, revision: disclosedRevision(pkg) })),
     bytes: Buffer.byteLength(body),

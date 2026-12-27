@@ -65,7 +65,7 @@ export function interpret(message) {
     return { tool: 'fanout_store_quotes', args: named.length ? { targetNodeIds: named } : {} };
   }
   if (/\bexport\b/.test(lower)) return { tool: 'export_work_package', args: {} };
-  const accept = lower.match(/\baccept\b(?:\s+([a-z0-9-]+))?/);
+  const accept = /\baccept\b/.test(lower);
   if (accept) return { tool: 'accept_node_offer', args: {} };
   if (/\b(room|opening)\b/.test(lower)) return { tool: 'update_home_measurement', args: {} };
   return { tool: null, reply: 'No matching intake action. Use load, validate, quote, accept yard-service, export, or a room measurement.' };
@@ -73,60 +73,9 @@ export function interpret(message) {
 
 async function callTool(name, args, tools) {
   if (!toolNames.includes(name) || typeof tools[name] !== 'function') {
-    const error = new Error('UNKNOWN_TOOL');
-    error.expose = true;
-    throw error;
+    throw Object.assign(new Error('UNKNOWN_TOOL'), { expose:true });
   }
   return tools[name](args || {});
-}
-
-async function llmRound(message, baseline, tools, key) {
-  const url = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '') + '/chat/completions';
-  const spec = toolNames.map((name) => ({
-    type: 'function',
-    function: {
-      name,
-      description: name + '. Do not invent prices, stock, or species. Call this tool.',
-      parameters: { type: 'object', additionalProperties: true },
-    },
-  }));
-  const messages = [
-    { role: 'system', content: baseline.rules.join('\n') + '\n\nSkill baseline ' + baseline.digest + '\n' + baseline.skill.slice(0, 4000) },
-    { role: 'user', content: String(message).slice(0, 2000) },
-  ];
-  const called = [];
-  for (let round = 0; round < 2; round++) {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model: process.env.LLM_MODEL || 'gpt-4o-mini', messages, tools: spec, temperature: 0 }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw new Error('LLM_HTTP_' + response.status);
-    const payload = await response.json();
-    const choice = payload.choices?.[0]?.message;
-    if (!choice) throw new Error('LLM_EMPTY');
-    messages.push(choice);
-    const calls = choice.tool_calls || [];
-    if (!calls.length) {
-      let content = choice.content || '';
-      if (called.length === 0 && /\$\s?\d/.test(content)) content = 'Price refused. No store tool was called.';
-      return { mode: 'llm', baseline: publicBaseline(baseline), tool: called.at(-1)?.tool || null, called, reply: content, result: called.at(-1)?.result || null };
-    }
-    for (const call of calls) {
-      const name = call.function?.name;
-      let args = {};
-      try { args = JSON.parse(call.function?.arguments || '{}'); } catch { args = {}; }
-      const result = await callTool(name, args, tools);
-      called.push({ tool: name, result });
-      // Keep the manual-save instruction authoritative even if the model would claim success.
-      if (name === 'update_home_measurement') {
-        return { mode: 'llm', baseline: publicBaseline(baseline), called, tool: name, result, reply: result.ask };
-      }
-      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result).slice(0, 12000) });
-    }
-  }
-  return { mode: 'llm', baseline: publicBaseline(baseline), called, tool: called.at(-1)?.tool || null, result: called.at(-1)?.result || null, reply: 'Tool results are the only figures.' };
 }
 
 export async function runHelper(input, tools) {
@@ -134,14 +83,6 @@ export async function runHelper(input, tools) {
   if (input?.tool) {
     const result = await callTool(input.tool, input.args, tools);
     return { mode: 'tool', baseline: publicBaseline(baseline), tool: input.tool, result };
-  }
-  const key = process.env.LLM_API_KEY || process.env.OPENAI_API_KEY;
-  if (key && input?.message) {
-    try { return await llmRound(input.message, baseline, tools, key); }
-    catch (error) {
-      const fallback = await runFallback(input.message, tools, baseline);
-      return { ...fallback, llmError: error.message };
-    }
   }
   return runFallback(input?.message, tools, baseline);
 }

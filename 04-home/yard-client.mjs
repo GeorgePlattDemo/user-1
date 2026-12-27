@@ -7,6 +7,36 @@ const STATUSES = new Set(['SUPPORTABLE', 'UNRESOLVED', 'REFUSED', 'UNAVAILABLE']
 const ROOT_KEYS = new Set(['contractVersion', 'jobId', 'revisionId', 'status', 'catalogHash', 'stockHash', 'envelopeHash', 'evaluatedAt', 'refuseCode', 'refuseMessage', 'lines', 'totalUsd', 'priceBasis', 'notes']);
 const LINE_KEYS = new Set(['sku', 'qty', 'unitPriceUsd', 'lineTotalUsd', 'modeledWorkMinutes']);
 
+export async function readBody(req, limit) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+export async function replyJSON(response) {
+  if (!response.body) return response.json();
+  const bytes = await readBody(response.body, 262144);
+  if (!bytes || !/^application\/json(?:;|$)/i.test(response.headers.get('content-type'))) throw Error('Invalid yard reply');
+  return JSON.parse(bytes.toString());
+}
+
+export function validOffer(o) {
+  if (!o || typeof o !== 'object' || Object.keys(o).length !== 13 ||
+      ![o.id,o.nodeId,o.location,o.packageId,o.revisionId].every(v => typeof v === 'string' && v.length > 0 && v.length <= 96) ||
+      !Number.isSafeInteger(o.publication) || o.publication < 1 || typeof o.expiresAt !== 'string' ||
+      !o.terms || typeof o.terms !== 'object') return false;
+  const t = o.terms;
+  return o.method === 'pickup' ? Object.keys(t).length === 4 &&
+    ['B01','E01','E07','B08'].every(k => ['priced','included','off'].includes(t[k])) :
+    o.method === 'service' && Object.keys(t).length === 2 && typeof t.providerId === 'string' &&
+    Array.isArray(t.services) && t.services.every(v => typeof v === 'string');
+}
+
 export function loadRefuseCodes() {
   return JSON.parse(readFileSync(new URL('../contracts/store-one/store-contracts-1/refuse-codes-v1.json', import.meta.url), 'utf8')).codes;
 }
@@ -24,23 +54,27 @@ export function validateStoreAnswer(answer, refuseCodes = loadRefuseCodes()) {
   }
   if (!STATUSES.has(answer.status)) errors.push('status');
   for (const key of ['catalogHash', 'stockHash', 'envelopeHash']) {
-    if (!HASH.test(answer[key] || '')) errors.push(key);
+    if (typeof answer[key] !== "string" || !HASH.test(answer[key])) errors.push(key);
   }
+  if (!Number.isFinite(Date.parse(answer.evaluatedAt))) errors.push('time');
+  if (answer.status === 'SUPPORTABLE' ? "refuseCode" in answer || "refuseMessage" in answer : 'totalUsd' in answer || 'lines' in answer) errors.push('disposition');
   if (answer.priceBasis != null && answer.priceBasis !== 'MODELED') errors.push('priceBasis');
   if (answer.status === 'SUPPORTABLE') {
     if (!Array.isArray(answer.lines) || answer.lines.length < 1) errors.push('lines');
-    if (typeof answer.totalUsd !== 'number' || !Number.isFinite(answer.totalUsd)) errors.push('totalUsd');
-  } else if (typeof answer.refuseCode !== 'string' || !refuseCodes[answer.refuseCode]) {
+    if (typeof answer.totalUsd !== 'number' || !Number.isFinite(answer.totalUsd) || answer.totalUsd < 0 || Math.round(answer.totalUsd * 100) / 100 !== answer.totalUsd) errors.push('totalUsd');
+  } else if (typeof answer.refuseCode !== 'string' || !Object.hasOwn(refuseCodes,answer.refuseCode)) {
     errors.push('refuseCode');
   }
   for (const key of Object.keys(answer)) if (!ROOT_KEYS.has(key)) errors.push('extra:' + key);
+  if (answer.notes !== undefined && !Array.isArray(answer.notes)) errors.push('notes');
   if (Array.isArray(answer.notes) && answer.notes.some((note) => typeof note !== 'string')) errors.push('notes');
   if (Array.isArray(answer.lines)) {
     for (const line of answer.lines) {
       if (!line || typeof line !== 'object') { errors.push('line'); continue; }
       if (typeof line.sku !== 'string' || !line.sku) errors.push('line.sku');
-      if (typeof line.qty !== 'number' || line.qty < 0 || !Number.isFinite(line.qty)) errors.push('line.qty');
-      if (typeof line.unitPriceUsd !== 'number' || typeof line.lineTotalUsd !== 'number') errors.push('line.price');
+      if (typeof line.qty !== 'number' || line.qty <= 0 || !Number.isFinite(line.qty)) errors.push('line.qty');
+      if ('modeledWorkMinutes' in line && (!Number.isFinite(line.modeledWorkMinutes) || line.modeledWorkMinutes < 0)) errors.push('line.minutes');
+      if (![line.unitPriceUsd,line.lineTotalUsd].every(n => Number.isFinite(n) && n >= 0)) errors.push('line.price');
       for (const key of Object.keys(line)) if (!LINE_KEYS.has(key)) errors.push('line-extra:' + key);
     }
   }
@@ -89,11 +123,16 @@ export async function fanOutWorkPackage(workPackage, options = {}) {
         base.error = 'HTTP_' + response.status;
         return base;
       }
-      const payload = await response.json();
+      const payload = await replyJSON(response);
       const raw = Array.isArray(payload?.answers) ? payload.answers : [payload];
       if (workPackage.schema === 'authorized-work-v2' &&
           (payload?.storePort !== 'StorePort-v2' || payload.nodeId !== node.nodeId ||
-           payload.contractVersion !== 'store-node-reply-v1' || raw.length !== workPackage.packages.length ||
+           payload.contractVersion !== 'store-node-reply-v1' || !Array.isArray(payload.answers) ||
+           typeof payload.displayName !== 'string' || !payload.displayName ||
+           !['FULL_CELL','STOCK_AND_CUT','QUOTE_ONLY','SERVICE_PROVIDER','OFF'].includes(payload.participationLevel) ||
+           !Array.isArray(payload.offers) || new Set(payload.offers.map(o=>o?.id)).size !== payload.offers.length || !Array.isArray(payload.revisions) || payload.revisions.length !== raw.length ||
+           Object.keys(payload).some(k => !['contractVersion','storePort','nodeId','displayName','participationLevel','answers','offers','revisions'].includes(k)) ||
+           raw.some(a => a?.priceBasis !== 'MODELED' || !Array.isArray(a.notes)) || raw.length !== workPackage.packages.length ||
            workPackage.packages.some((p,i) => payload.revisions?.[i] !== hash(p) ||
              raw[i]?.jobId !== p.packageId || raw[i]?.revisionId !== p.revisionId))) {
         base.error = 'SUPPLIER_OR_REVISION_MISMATCH';
@@ -101,7 +140,7 @@ export async function fanOutWorkPackage(workPackage, options = {}) {
       }
       base.participationLevel = payload?.participationLevel || base.participationLevel;
       base.capability = base.participationLevel;
-      base.validation = raw.map((answer) => validateStoreAnswer(answer, refuseCodes));
+      base.validation = raw.map(answer => { const {ok, errors} = validateStoreAnswer(answer, refuseCodes); return {ok, errors}; });
       const bad = base.validation.filter((row) => !row.ok);
       base.ok = bad.length === 0 && raw.length > 0;
       if (base.ok) {
@@ -112,7 +151,7 @@ export async function fanOutWorkPackage(workPackage, options = {}) {
       return base;
     } catch (error) {
       base.latencyMs = Math.round(performance.now() - started);
-      base.error = error?.name === 'TimeoutError' ? 'TIMEOUT' : (error?.cause?.code || error?.code || error?.message || 'OFFLINE');
+      base.error = error?.name === 'TimeoutError' ? 'TIMEOUT' : 'OFFLINE';
       return base;
     }
   }));

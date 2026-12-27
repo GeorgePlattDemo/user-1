@@ -157,7 +157,15 @@ export function mountIntake(root) {
         preview = null;
         offers.replaceChildren();
       }
-      else if (action === "receipts") result = await call("/v1/home-1/receipts");
+      else if (action === "receipts") {
+        result = await call("/v1/home-1/receipts");
+        offers.replaceChildren(new Option('Choose a pending decision to retry', ''));
+        for (const row of result.data) if (row.pending) {
+          const o = row.offer;
+          offers.add(new Option(['Retry',o.nodeId,o.packageId,o.revisionId,'$'+(o.totalCents/100).toFixed(2),
+            o.expiresAt,JSON.stringify(o.terms)].join(' · '), JSON.stringify(row)));
+        }
+      }
       else if (action === "room") result = await call("/v1/home-1/twin/room", { method: "POST", headers, body: JSON.stringify({ room: { id: "room-hall", name: "Hall", lengthIn: 120, widthIn: 48, heightIn: 96 } }) });
       else if (action === "opening") result = await call("/v1/home-1/twin/opening", { method: "POST", headers, body: JSON.stringify({ opening: { id: "W-002", roomId: "room-hall", kind: "window", widthIn: 24, heightIn: 36, sillHeightIn: 42 } }) });
       else if (action === "guest") result = await call("/v1/home-1/twin/guest", { method: "POST", headers, body: JSON.stringify({ id: "guest-alcove", play: { kind: "alcove", species: "poplar" }, rooms: [{ id: "room-nook", name: "Nook", lengthIn: 80, widthIn: 40, heightIn: 96 }], openings: [{ id: "W-014", roomId: "room-nook", kind: "window", widthIn: 20, heightIn: 30, sillHeightIn: 18 }] }) });
@@ -181,11 +189,12 @@ export function mountIntake(root) {
       else if (action === "cancel") result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "cancel", token: preview?.token }) });
       else if (action === "accept") {
         if (!offers.value) throw Error('Choose a current offer.');
-        const offer = JSON.parse(offers.value);
+        const choice = JSON.parse(offers.value);
+        const offer = choice.pending ? choice.offer : choice;
         if (!targetNodeIds.includes(offer.nodeId)) throw Error('Confirm the selected yards again.');
         result = await call("/v1/home-1/accept", { method: "POST", headers, body: JSON.stringify({
-          token: preview.token, nodeId: offer.nodeId, packageId: offer.packageId, offerId: offer.id, consent: true,
-          revision: preview.revisions.find(row => row.packageId === offer.packageId).revision }) });
+          token: choice.pending ? choice.token : preview.token, nodeId: offer.nodeId, packageId: offer.packageId, offerId: offer.id, consent: true,
+          revision: choice.pending ? choice.revision : preview.revisions.find(row => row.packageId === offer.packageId).revision }) });
       }
       else if (action === "bill") result = await call("/v1/home-1/utility", { method: "POST", headers, body: JSON.stringify({ bill: { id: "bill-2026-07", periodStart: "2026-06-15", periodEnd: "2026-07-14", kwh: 980, rateCents: 12, totalCents: 11760 } }) });
       else if (action === "export") result = await call("/v1/home-1/twin/export");
