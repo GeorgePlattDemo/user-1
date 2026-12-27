@@ -36,6 +36,10 @@ export function summarizeIntake(result) {
   }
   if (data.approvalRevision) lines.push("Approval revision " + data.approvalRevision);
   if (data.previewExpiresAt) lines.push("Preview expires " + data.previewExpiresAt);
+  if (Array.isArray(data)) for (const row of data)
+    lines.push([row.receiptId || 'Pending', row.offer.nodeId, row.offer.packageId, row.offer.revisionId,
+      '$' + (row.offer.totalCents / 100).toFixed(2)].join(' · '));
+  if (data.receiptId) lines.push('Reservation ' + data.receiptId + ' · ' + data.offer.nodeId + ' · $' + data.totalUsd);
   if (data.status) lines.push("Status " + data.status);
   if (!lines.length) lines.push("Response received.");
   return lines.join("\n");
@@ -64,6 +68,12 @@ export function intakePanelHtml() {
       <button type="button" data-live="guest">Save guest session</button>
       <button type="button" data-live="promote">Promote guest</button>
     </div>
+    <fieldset><legend>Two 2×4 braces · parallel 30° face miters and centered spots</legend>
+      <label>Length in inches <input id="brace-length" type="number" value="16" step="any"></label>
+      <label>Species <input id="brace-species" value="spf"></label>
+      <label>Grade <input id="brace-grade" value="construction"></label>
+      <button type="button" data-live="brace">Save brace definition</button>
+    </fieldset>
     <h3>2. Validation</h3>
     <div class="live-actions"><button type="button" data-live="validate">Validate packages</button></div>
     <h3>3. Disclosure preview</h3>
@@ -76,7 +86,7 @@ export function intakePanelHtml() {
       <button type="button" data-live="cancel">Cancel disclosure</button>
     </div>
     <h3>5. Yard answers and accept</h3>
-    <div class="live-actions"><button type="button" data-live="accept">Accept assembly offer</button></div>
+    <div class="live-actions"><label>Offer <select id="live-offers"></select></label><button type="button" data-live="accept">Accept selected offer</button><button type="button" data-live="receipts">View receipts</button></div>
     <h3>6. Bills, export, and helper</h3>
     <label>Helper instruction <input id="live-helper-text" value="compare the utility bill" maxlength="240"></label>
     <div class="live-actions">
@@ -112,6 +122,7 @@ export function mountIntake(root) {
   const summary = root.querySelector("#live-summary");
   const yardBox = root.querySelector("#live-yards");
   let preview = null;
+  const offers = root.querySelector('#live-offers');
   function packageIds() {
     return root.querySelector("#live-packages").value.split(",").map((id) => id.trim()).filter(Boolean);
   }
@@ -139,6 +150,14 @@ export function mountIntake(root) {
       const targetNodeIds = selectedYards();
       let result;
       if (action === "load") result = await call("/v1/home-1/twin");
+      else if (action === "brace") {
+        result = await call("/v1/home-1/twin/brace", { method: "POST", headers, body: JSON.stringify({
+          lengthIn: root.querySelector('#brace-length').valueAsNumber,
+          species: root.querySelector('#brace-species').value, grade: root.querySelector('#brace-grade').value }) });
+        preview = null;
+        offers.replaceChildren();
+      }
+      else if (action === "receipts") result = await call("/v1/home-1/receipts");
       else if (action === "room") result = await call("/v1/home-1/twin/room", { method: "POST", headers, body: JSON.stringify({ room: { id: "room-hall", name: "Hall", lengthIn: 120, widthIn: 48, heightIn: 96 } }) });
       else if (action === "opening") result = await call("/v1/home-1/twin/opening", { method: "POST", headers, body: JSON.stringify({ opening: { id: "W-002", roomId: "room-hall", kind: "window", widthIn: 24, heightIn: 36, sillHeightIn: 42 } }) });
       else if (action === "guest") result = await call("/v1/home-1/twin/guest", { method: "POST", headers, body: JSON.stringify({ id: "guest-alcove", play: { kind: "alcove", species: "poplar" }, rooms: [{ id: "room-nook", name: "Nook", lengthIn: 80, widthIn: 40, heightIn: 96 }], openings: [{ id: "W-014", roomId: "room-nook", kind: "window", widthIn: 20, heightIn: 30, sillHeightIn: 18 }] }) });
@@ -147,15 +166,26 @@ export function mountIntake(root) {
       else if (action === "quote") {
         result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "preview", packageIds: packageIds(), targetNodeIds }) });
         preview = result.data;
+        offers.replaceChildren();
       }
-      else if (action === "confirm") result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "confirm", token: preview?.token, packageIds: preview?.packageIds, revisions: preview?.revisions, targetNodeIds }) });
+      else if (action === "confirm") {
+        result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "confirm", token: preview?.token, packageIds: preview?.packageIds, revisions: preview?.revisions, targetNodeIds }) });
+        offers.replaceChildren(new Option('Choose a supplier and scope', ''));
+        for (const node of result.data.nodes || []) for (const offer of node.offers || []) {
+          const pkg = preview.wire.packages.find(p => p.packageId === offer.packageId);
+          const label = [node.displayName, offer.packageId, pkg.kind, '$' + (offer.totalCents / 100).toFixed(2),
+            offer.method, offer.expiresAt, offer.revisionId, JSON.stringify(offer.terms), JSON.stringify(pkg.definition)].join(' · ');
+          offers.add(new Option(label, JSON.stringify(offer)));
+        }
+      }
       else if (action === "cancel") result = await call("/v1/home-1/fanout", { method: "POST", headers, body: JSON.stringify({ action: "cancel", token: preview?.token }) });
       else if (action === "accept") {
-        if (!targetNodeIds.includes("yard-service")) {
-          result = { status: 409, data: { error: "TARGET_YARDS_REQUIRED", transmitted: false } };
-        } else {
-          result = await call("/v1/home-1/accept", { method: "POST", headers, body: JSON.stringify({ token: preview?.token, nodeId: "yard-service", packageId: "home-1:5", revision: preview?.revisions?.find((row) => row.packageId === "home-1:5")?.revision }) });
-        }
+        if (!offers.value) throw Error('Choose a current offer.');
+        const offer = JSON.parse(offers.value);
+        if (!targetNodeIds.includes(offer.nodeId)) throw Error('Confirm the selected yards again.');
+        result = await call("/v1/home-1/accept", { method: "POST", headers, body: JSON.stringify({
+          token: preview.token, nodeId: offer.nodeId, packageId: offer.packageId, offerId: offer.id, consent: true,
+          revision: preview.revisions.find(row => row.packageId === offer.packageId).revision }) });
       }
       else if (action === "bill") result = await call("/v1/home-1/utility", { method: "POST", headers, body: JSON.stringify({ bill: { id: "bill-2026-07", periodStart: "2026-06-15", periodEnd: "2026-07-14", kwh: 980, rateCents: 12, totalCents: 11760 } }) });
       else if (action === "export") result = await call("/v1/home-1/twin/export");

@@ -76,11 +76,11 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
       }),
     })).json();
   }
-  async function accept(nodeId, packageId, shown) {
+  async function accept(nodeId, packageId, shown, offerId) {
     return (await fetch(base + '/v1/home-1/accept', {
       method: 'POST', headers,
       body: JSON.stringify({
-        token: shown.token, nodeId, packageId,
+        token: shown.token, nodeId, packageId, offerId, consent: true,
         revision: shown.revisions.find((row) => row.packageId === packageId).revision,
       }),
     })).json();
@@ -123,27 +123,34 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   assert.equal(leftOut.transmitted, false);
 
   const bracePreview = await preview(['home-1:0'], ['yard-quote']);
-  const blockedAccept = await accept('yard-quote', 'home-1:0', bracePreview);
-  assert.equal(blockedAccept.refuseCode, 'ADMIN_HOLD');
-  assert.equal(blockedAccept.approvalRevision, bracePreview.disclosedRevisions[0].revision);
-  assert.equal(blockedAccept.previewExpiresAt, bracePreview.expiresAt);
-  assert.notEqual(blockedAccept.approvalRevision, bracePreview.revisions[0].revision);
+  const quoteOnly = await confirm(bracePreview);
+  assert.deepEqual(quoteOnly.nodes[0].offers, []);
+  assert.equal((await accept('yard-quote', 'home-1:0', bracePreview)).error, 'OFFER_REQUIRED');
+  assert.notEqual(bracePreview.disclosedRevisions[0].revision, bracePreview.revisions[0].revision);
 
-  const servicePreview = await preview(['home-1:5'], ['yard-service']);
+  // Four independent approvals exhaust four slots. Each retry returns its original receipt.
+  const receipts = new Set();
   for (let i = 0; i < 4; i++) {
-    const accepted = await accept('yard-service', 'home-1:5', servicePreview);
+    const servicePreview = await preview(['home-1:5'], ['yard-service']);
+    const [offer] = (await confirm(servicePreview)).nodes[0].offers;
+    const submit = () => accept('yard-service', 'home-1:5', servicePreview, offer.id);
+    const accepted = await submit();
     assert.equal(accepted.status, 'SUPPORTABLE', JSON.stringify(accepted));
-    assert.ok(accepted.notes.some((note) => note.startsWith('accepted=true')));
+    assert.ok(accepted.notes.includes('accepted=true'));
     assert.equal(accepted.approvalRevision, servicePreview.disclosedRevisions[0].revision);
     assert.equal(accepted.previewExpiresAt, servicePreview.expiresAt);
+    assert.deepEqual(await submit(), accepted);
+    receipts.add(accepted.receiptId);
   }
+  assert.equal(receipts.size, 4);
   const exhausted = await (await fetch(cluster.nodes[3].baseUrl + '/v1/store-answer', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(exported.packages[5]),
+    body: JSON.stringify(compared.wire.packages.find(p => p.packageId === 'home-1:5')),
   })).json();
   assert.equal(exhausted.answers[0].refuseCode, 'STOCK_UNAVAILABLE');
-  const fifth = await accept('yard-service', 'home-1:5', servicePreview);
-  assert.equal(fifth.refuseCode, 'STOCK_UNAVAILABLE');
+  const fifth = await confirm(await preview(['home-1:5'], ['yard-service']));
+  assert.equal(fifth.nodes[0].answers[0].refuseCode, 'STOCK_UNAVAILABLE');
+  assert.deepEqual(fifth.nodes[0].offers, []);
 
   const cut = await (await fetch(cluster.nodes[1].baseUrl + '/v1/store-answer', {
     method: 'POST', headers: { 'content-type': 'application/json' },
@@ -196,4 +203,44 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
   })).json();
   assert.equal(exportedByHelper.result.packages.length, 6);
   assert.equal(exportedByHelper.result.packages[1].definition.species, 'pine');
+});
+
+test('one owner chooses one of two independent configured yards', async t => {
+  const profiles = { ephemeral: true, preview: false, suppliers: [
+    { nodeId: 'a', location: 'YARD-A', name: 'Local A', level: 'FULL_CELL' },
+    { nodeId: 'b', location: 'YARD-B', name: 'Local B', level: 'FULL_CELL', publication: { terms: { E01: 'included' } } },
+  ] };
+  let cluster = await startCluster(profiles);
+  t.after(() => cluster.close());
+  const send = async (path, body) => (await fetch(cluster.userBase + '/v1/home-1/' + path, {
+    method: body ? 'POST' : 'GET', headers: { origin: cluster.origin, authorization: 'Bearer ' + cluster.token,
+      'content-type':'application/json' }, body: JSON.stringify(body) })).json();
+  const define = lengthIn => send('twin/brace', { species: 'spf', grade: 'construction', lengthIn });
+  const select = { packageIds: ['home-1:0'], targetNodeIds: ['a','b'] };
+  const preview = () => send('fanout', { ...select, action: 'preview' });
+  const confirm = p => send('fanout', { ...select, action: 'confirm', token: p.token, revisions: p.revisions });
+  await define(16);
+  const stale = await preview();
+  await define(18);
+  assert.equal((await confirm(stale)).error, 'REVISION_STALE');
+  const changed = await confirm(await preview());
+  assert.ok(changed.nodes.every(n => !n.offers.length && n.answers[0].status === 'REFUSED'));
+  await define(16);
+  const p = await preview();
+  const [a,b] = (await confirm(p)).nodes.map(n => n.offers[0]);
+  assert.equal(a.totalCents,1431);
+  assert.notEqual(a.totalCents,b.totalCents);
+  const decision = { offerId: b.id, consent:true, token:p.token, revision:p.revisions[0].revision, nodeId:'b', packageId:'home-1:0' };
+  assert.equal((await send('accept',{...decision,nodeId:'a'})).error,'OFFER_REQUIRED');
+  const [first,retry] = await Promise.all([send('accept',decision), send('accept',decision)]);
+  assert.deepEqual(first,retry);
+  assert.equal(first.offer.id,b.id);
+  assert.equal(first.physicalRelease,false);
+  assert.deepEqual(await send('receipts'),[first]);
+  const directory = cluster.dir;
+  await cluster.close();
+  cluster = await startCluster({ ...profiles, directory });
+  assert.deepEqual(await send('receipts'), [first]);
+  assert.deepEqual(await send('accept', decision), first);
+  console.log('Independent offers and selected receipt',a.totalCents,b.totalCents,first.offer.nodeId,first.receiptId);
 });

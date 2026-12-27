@@ -74,7 +74,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: GeorgePlattDemo/store-one
-          ref: ce46279b86621c7f1d3169540c15625c6c1236c1
+          ref: b2a26b65aae947db7042a93bb220bc555f8c742d
           path: store-checkout
 
       - name: Integration scripts

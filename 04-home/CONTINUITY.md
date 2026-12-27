@@ -1,5 +1,13 @@
 # Home continuity
 
+## Current owner record
+
+User-1 keeps the home and its private revision. Each selected supplier receives only the confirmed disclosure over [StorePort v2](https://github.com/GeorgePlattDemo/store-one/blob/main/20-runtime/docs/RUNTIME-CONTRACT.md). The owner selects a specific offer. The Helper cannot send it, edit measurements or grant consent. View receipts to recover the supplier, scope, revision and modeled price. An uncertain response allows a receipt lookup only. No physical release follows.
+
+For a repeatable local rehearsal set `STB_DATA_DIR` to a private directory outside the checkout. Reuse it with the same supplier profiles to retain the owner key, home and separate yard databases. Standalone User-1 can use `HOME_DB` with a stable server token. Without persistent storage the demonstration is temporary. Use fictional records only.
+
+## Historical rehearsal · December 2026
+
 This is the rehearsal for one fictional Home-1, not a claim that the assistant is built. Only the disclosure boundary, entity-bound measurements, and one utility comparison are implemented. The other months are specified here and are not executable.
 
 The home record stays in the existing twin. Facts keep their key, ref, source, date, and status. A new measurement is appended. It does not replace an earlier fact and it does not attach to a different room or opening. The helper can preview, compare, and ask. It cannot update a verified fact, choose a supplier, publish the home, accept a quote, or release work.

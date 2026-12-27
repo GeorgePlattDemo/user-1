@@ -29,7 +29,7 @@ test('the disclosed revision matches the store contract and is not the private m
   const twin = openTwin(':memory:');
   const pkg = buildWorkPackage(twin.ensure('home-1'), 0);
   twin.close();
-  const disclosed = 'a1aae844431429217fe6037564f0a193300ed081fbec0c73af8b79ff089f7666';
+  const disclosed = '162e73eb61c0e0d95ee6df1085f52d290f4f7045bba75f62f3b61a8ef6c11da2';
   assert.equal(disclosedRevision(pkg), disclosed);
   assert.notEqual(disclosedRevision(pkg), approvalRevision(pkg));
 });
@@ -37,11 +37,27 @@ test('the disclosed revision matches the store contract and is not the private m
 test('accept sends the held disclosed revision and rejects a receipt that does not echo it', async (t) => {
   const bodies = [];
   let echo = true;
+  let supplier = 'wrong-yard';
   const server = await start(async (url, init) => {
     const body = JSON.parse(init.body);
+    if (body.packages) {
+      const [pkg] = body.packages;
+      const pin = 'sha256:' + 'a'.repeat(64);
+      return { ok: true, status: 200, json: async () => ({
+        storePort: 'StorePort-v2', contractVersion: 'store-node-reply-v1', revisions: [disclosedRevision(pkg)],
+        nodeId: supplier, answers: [{ contractVersion: 'store-answer-v1', jobId: pkg.packageId, revisionId: 'r1',
+          evaluatedAt: new Date().toISOString(), catalogHash: pin, stockHash: pin, envelopeHash: pin,
+          status: 'SUPPORTABLE', totalUsd: 14.31, lines: [{ sku: 'spf', qty: 1, unitPriceUsd: 14.31, lineTotalUsd: 14.31 }] }],
+        offers: [{ schema: 'store-offer-v2', id: 'offer1', packageId: pkg.packageId, nodeId: 'yard-full',
+          revisionId: 'r1', location: 'FULL', method: 'pickup', terms: { E01: 'priced' }, publication: 1,
+          approvalRevision: disclosedRevision(pkg), totalCents: 1431, physicalRelease: false,
+          expiresAt: new Date(Date.now()+60000).toISOString() }],
+      }) };
+    }
     bodies.push({ url: String(url), body });
     return {
       ok: true, status: 200, json: async () => (echo ? {
+        receiptId: 'R', revisionId: 'r1', jobId: body.package.packageId, physicalRelease: false, offer: body.offer,
         status: 'SUPPORTABLE', priceBasis: 'MODELED', totalUsd: 14.31,
         approvalRevision: body.approvalRevision, previewExpiresAt: body.previewExpiresAt,
         notes: ['accepted=true', 'state=RESERVED'],
@@ -56,12 +72,21 @@ test('accept sends the held disclosed revision and rejects a receipt that does n
   })).json();
   assert.equal(preview.transmitted, false);
   assert.notEqual(preview.revisions[0].revision, preview.disclosedRevisions[0].revision);
+  async function confirm(shown) {
+    return (await post(server, '/v1/home-1/fanout', { ...shown, action: 'confirm' })).json();
+  }
+  const wrong = await confirm(preview);
+  assert.equal(wrong.nodes[0].error, 'SUPPLIER_OR_REVISION_MISMATCH');
+  assert.deepEqual(wrong.nodes[0].answers, []);
+  assert.deepEqual(wrong.nodes[0].offers, []);
+  supplier = 'yard-full';
+  await confirm(preview);
   const accepted = await (await post(server, '/v1/home-1/accept', {
-    token: preview.token, nodeId: 'yard-full', packageId: 'home-1:0', revision: preview.revisions[0].revision,
+    offerId: 'offer1', consent: true, token: preview.token, nodeId: 'yard-full', packageId: 'home-1:0', revision: preview.revisions[0].revision,
   })).json();
   assert.equal(bodies.length, 1);
   assert.equal(bodies[0].url, 'http://yard.example/full/v1/store-accept');
-  assert.equal(bodies[0].body.schema, 'store-accept-v1');
+  assert.equal(bodies[0].body.schema, 'store-accept-v2');
   assert.equal(bodies[0].body.approvalRevision, preview.disclosedRevisions[0].revision);
   assert.equal(bodies[0].body.previewExpiresAt, preview.expiresAt);
   assert.equal(JSON.stringify(bodies[0].body).includes('Fictional Ridge'), false);
@@ -69,8 +94,12 @@ test('accept sends the held disclosed revision and rejects a receipt that does n
   assert.equal(accepted.previewExpiresAt, preview.expiresAt);
   assert.ok(accepted.notes.includes('accepted=true'));
   echo = false;
+  const second = await (await post(server, '/v1/home-1/fanout', {
+    action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
+  })).json();
+  await confirm(second);
   const mismatch = await post(server, '/v1/home-1/accept', {
-    token: preview.token, nodeId: 'yard-full', packageId: 'home-1:0', revision: preview.revisions[0].revision,
+    offerId: 'offer1', consent: true, token: second.token, nodeId: 'yard-full', packageId: 'home-1:0', revision: second.revisions[0].revision,
   });
   assert.equal(mismatch.status, 409);
   const refused = await mismatch.json();

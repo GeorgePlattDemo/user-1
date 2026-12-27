@@ -2,7 +2,7 @@
 
 User-1 is the owner-controlled workspace for Scan-to-Build. It holds what was requested: definition, geometry, measurements, provenance, and the home record. It does not manufacture operating results.
 
-**Authority.** Program ([3d-solutions-program](https://github.com/GeorgePlattDemo/3d-solutions-program)) is the parent: research purpose, economic questions, evidence, and [common semantics](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md) upon the coordinated release described in [the source register](02-governance/README.md). System and Store Zero remain the reference pair and are not absorbed here. Store One answers for what it can supply. AI proposes; the human confirms; the Store decides. AI never verifies a measurement, approves a purchase, or authorizes work.
+**Authority.** Program ([3d-solutions-program](https://github.com/GeorgePlattDemo/3d-solutions-program)) is the parent: research purpose, economic questions, evidence, and [common semantics](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md) since 26 December 2026 as recorded in [the source register](02-governance/README.md). System and Store Zero remain the reference pair and are not absorbed here. Store One answers for what it can supply. AI proposes; the human confirms; the Store decides. AI never verifies a measurement, approves a purchase, or authorizes work.
 
 **Status (honest).** Guest play, selective intake, home record, and work-package export are under development. Helper is fenced (proposes Interpreted values only; live AI disabled). Commercial events, pricing, and manufacturing in linked System demonstrations are simulated or virtual. No physical execution authority is granted by any software result here. Demonstration owner/property is User-1 / Home-1 (fictional).
 
@@ -23,8 +23,8 @@ Each artifact establishes the terms the next uses.
 
 ## Related homes
 
-- [Program](https://github.com/GeorgePlattDemo/3d-solutions-program) — research purpose, evidence, and common semantics upon the coordinated release.
-- [System](https://github.com/GeorgePlattDemo/new-system) — customer journey (reference) and predecessor vocabulary until the coordinated release.
+- [Program](https://github.com/GeorgePlattDemo/3d-solutions-program) — research purpose, evidence, and common semantics under Definitions 2.0 since 26 December 2026.
+- [System](https://github.com/GeorgePlattDemo/new-system) — customer journey (reference) and predecessor vocabulary for historical reference.
 - [Store Zero](https://github.com/GeorgePlattDemo/store-zero) — reference supplier.
 - [Store One](https://github.com/GeorgePlattDemo/store-one) — independent yard implementation.
 - [Review package](https://github.com/GeorgePlattDemo/scan-to-build-review) — earlier vision (mix of good concepts and fabricated examples; the latter are not evidence).
