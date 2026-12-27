@@ -30,7 +30,24 @@ export function summarizeIntake(result) {
   if (Array.isArray(data.nodes)) {
     for (const node of data.nodes) {
       const answers = Array.isArray(node.answers) ? node.answers : [];
-      const text = answers.map((answer) => [answer.jobId, answer.status, answer.refuseCode, answer.totalUsd != null ? "$" + answer.totalUsd : ""].filter(Boolean).join(" ")).join("; ");
+      const text = node.ok === false ? "No supplier answer · " + (node.error || "connection failed") :
+        answers.map(answer => {
+          const basis = [];
+          for (const note of answer.notes || []) {
+            if (typeof note !== "string") continue;
+            const [name, value] = note.split("=");
+            if (name === "issue") basis.push(value);
+            if (!/^\d+(\.\d+)?$/.test(value)) continue;
+            if (name === "parent unit USD") basis.push("board $" + Number(value).toFixed(2));
+            if (name === "service cents") basis.push("services $" + (Number(value) / 100).toFixed(2));
+            if (name === "pickup lead days") basis.push("pickup in " + value + " days");
+            if (name === "below pickup minimum in cents") basis.push("below $" + (Number(value) / 100).toFixed(2) + " minimum");
+          }
+          const offer = node.offers?.find(o => o.packageId === answer.jobId);
+          if (basis.length && offer?.terms?.E01) basis.push("extra tags " + offer.terms.E01);
+          return [answer.jobId, answer.status, answer.refuseCode,
+            answer.totalUsd != null ? "$" + answer.totalUsd.toFixed(2) : "", ...basis].filter(Boolean).join(" · ");
+        }).join("; ");
       lines.push((node.nodeId || "yard") + (text ? ": " + text : ""));
     }
   }
