@@ -1,9 +1,15 @@
 // Persistent home digital twin. Seeded fictional profile, guest promotion, room and opening edits.
+import { braces } from './wood-contract.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { check } from './model.mjs';
 import { buildWorkPackage, validateWorkPackage } from './work-package.mjs';
 
 const at = '2026-06-01T15:00:00.000Z';
+function braceFeatures(length) {
+  const { demand } = braces('brace', 'r1', length);
+  return { quantity: demand.parts.length, angle: demand.sawAngleDeg, plane: demand.cutPlane,
+    ends: demand.endRelation, datum: demand.lengthDatum, spotXIn: demand.parts[0].features[0].xIn };
+}
 const day = '2026-06-01';
 
 function fact(key, value, ref) {
@@ -125,7 +131,8 @@ export function seedTwin(ownerId = 'home-1') {
     packages: [
       {
         projectIndex: 0, kind: 'wood-brace', species: 'spf', requestedSpecies: 'spf',
-        lengthIn: 16, widthIn: 3.5, thicknessIn: 1.5,
+        lengthIn: 16, widthIn: 3.5, thicknessIn: 1.5, grade: 'construction', revisionId: 'r1',
+        machining: braceFeatures(16),
         operations: ['MITER_LIMITED', 'SPOT_ON_LOCATION'],
         measurementKeys: ['Room dimensions'],
         entityRef: 'room-living',
@@ -134,7 +141,8 @@ export function seedTwin(ownerId = 'home-1') {
       },
       {
         projectIndex: 1, kind: 'wood-alcove', species: 'pine', requestedSpecies: 'pine',
-        lengthIn: 72, widthIn: 7.25, thicknessIn: 0.75,
+        lengthIn: 72, widthIn: 7.25, thicknessIn: 0.75, grade: 'select', revisionId: 'r1',
+        machining: { mode: 'PARENT_FAR_EDGE_ONLY', removalIn: 0.5, pathLengthIn: 44, totalDepthIn: 0.75 },
         operations: ['CROSSCUT', 'SPOT_ON_LOCATION', 'MILL_LONGITUDINAL_PROFILE'],
         measurementKeys: ['Alcove geometry'],
         entityRef: 'alcove-1',
@@ -216,6 +224,16 @@ export function openTwin(file) {
     },
     ensure(ownerId = 'home-1') {
       return api.load(ownerId) || api.save(seedTwin(ownerId));
+    },
+    defineBrace(ownerId, { lengthIn, species, grade }) {
+      if (!Number.isFinite(lengthIn) || lengthIn <= 0 || ![species, grade].every(v => /^[a-z0-9-]{1,32}$/.test(v)))
+        throw Error('Invalid brace definition');
+      const twin = api.ensure(ownerId);
+      const brace = twin.packages.find(p => p.kind === 'wood-brace');
+      Object.assign(brace, { lengthIn, species, requestedSpecies: species, grade,
+        revisionId: 'r' + (Number((brace.revisionId || 'r1').slice(1)) + 1),
+        machining: braceFeatures(lengthIn) });
+      return api.save(twin);
     },
     saveRoom(ownerId, room) {
       const twin = api.ensure(ownerId);

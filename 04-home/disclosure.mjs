@@ -1,4 +1,5 @@
 // Owner disclosure. The stored work package stays complete. The wire copy does not.
+import { packageSchema } from './work-package.mjs';
 import { createHash } from 'node:crypto';
 
 const withheld = [
@@ -13,11 +14,18 @@ const withheld = [
 
 export function projectForStore(pkg) {
   const geometry = pkg?.definition?.geometry || {};
-  return {
-    schema: 'work-package-v1',
+  const machining = pkg.definition?.machining;
+  const fields = pkg.kind === 'wood-brace' ? ['quantity','angle','plane','ends','datum','spotXIn']
+    : ['mode','removalIn','pathLengthIn','totalDepthIn'];
+  if (machining && Object.keys(machining).some(k => !fields.includes(k))) throw Error('Unknown operation geometry');
+  const wire = {
+    schema: packageSchema,
+    revisionId: pkg.revisionId,
     packageId: pkg.packageId,
     kind: pkg.kind,
     definition: {
+      grade: pkg.definition?.grade ?? null,
+      machining: machining ?? null,
       geometry: {
         lengthIn: geometry.lengthIn ?? null,
         widthIn: geometry.widthIn ?? null,
@@ -31,41 +39,33 @@ export function projectForStore(pkg) {
       services: [...(pkg.definition?.services || [])],
     },
   };
+  const d = wire.definition;
+  for (const value of [wire.packageId, wire.kind, wire.revisionId, d.grade, d.species, d.requestedSpecies,
+    d.providerId, ...d.operations, ...d.services, ...Object.values(d.geometry), ...Object.values(machining || {})])
+    if (value != null && !['number','string'].includes(typeof value)) throw Error('Invalid disclosure field');
+  return wire;
 }
 
 export function approvalRevision(pkg) {
   return createHash('sha256').update(JSON.stringify({
     packageId: pkg.packageId,
     kind: pkg.kind,
+    revisionId: pkg.revisionId,
     definition: pkg.definition,
     measurements: pkg.measurements || [],
   })).digest('hex');
 }
 
-// Store One recomputes this from the package it receives. Measurements stay out.
-// The key order matches store-one system/accept-binding.mjs packageApprovalRevision.
+// Hash exactly the allowlisted wire bytes, including grade, features and revision.
 export function disclosedRevision(pkg) {
-  const d = pkg?.definition;
-  const canonical = projectForStore({
-    packageId: pkg?.packageId ?? null,
-    kind: pkg?.kind ?? null,
-    definition: {
-      geometry: d?.geometry,
-      species: d?.species,
-      requestedSpecies: d?.requestedSpecies,
-      operations: Array.isArray(d?.operations) ? d.operations : [],
-      providerId: d?.providerId,
-      services: Array.isArray(d?.services) ? d.services : [],
-    },
-  });
-  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+  return createHash('sha256').update(JSON.stringify(projectForStore(pkg))).digest('hex');
 }
 
 export function buildPreview(exported, packageIds) {
   const wanted = new Set(packageIds || []);
   const selected = (exported?.packages || []).filter((pkg) => wanted.has(pkg.packageId));
   const missing = [...wanted].filter((id) => !selected.some((pkg) => pkg.packageId === id));
-  const wire = { schema: 'authorized-work-v1', packages: selected.map(projectForStore) };
+  const wire = { schema: 'authorized-work-v2', packages: selected.map(projectForStore) };
   const body = JSON.stringify(wire);
   return {
     schema: 'owner-disclosure-v1',

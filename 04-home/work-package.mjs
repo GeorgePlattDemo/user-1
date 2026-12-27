@@ -1,6 +1,6 @@
 // Canonical whole-of-home work package. Species is never rewritten.
 
-export const packageSchema = 'work-package-v1';
+export const packageSchema = 'work-package-v2';
 
 const WOOD = new Set(['wood-brace', 'wood-alcove', 'outdoor']);
 const OPENINGS = new Set(['window', 'door']);
@@ -51,7 +51,10 @@ export function buildWorkPackage(twin, projectIndex, at = '2026-12-23T12:00:00.0
     projectName: project.name,
     projectType: project.type,
     kind: spec.kind,
+    revisionId: spec.revisionId ?? 'r1',
     definition: {
+      ...(spec.grade !== undefined ? { grade: spec.grade } : {}),
+      ...(spec.machining !== undefined ? { machining: structuredClone(spec.machining) } : {}),
       geometry: {
         lengthIn: spec.lengthIn ?? null,
         widthIn: spec.widthIn ?? null,

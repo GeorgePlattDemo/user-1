@@ -1,4 +1,5 @@
 // HTTP client for a yard. It does not import another repository.
+import { hash } from './wood-contract.mjs';
 import { readFileSync } from 'node:fs';
 
 const HASH = /^sha256:[a-f0-9]{64}$/;
@@ -71,11 +72,12 @@ export async function fanOutWorkPackage(workPackage, options = {}) {
       return base;
     }
     try {
-      const response = await transport(new URL('/v1/store-answer', node.baseUrl), {
+      const response = await transport(node.baseUrl.replace(/\/$/, '') + '/v1/store-answer', {
         method: 'POST',
         redirect: 'error',
         headers: {
           'content-type': 'application/json',
+          ...(options.actor ? { authorization: 'Bearer ' + options.actor(node) } : {}),
           ...(options.selectProfile ? { 'x-select-profile': '1' } : {}),
         },
         body: JSON.stringify(workPackage),
@@ -89,12 +91,23 @@ export async function fanOutWorkPackage(workPackage, options = {}) {
       }
       const payload = await response.json();
       const raw = Array.isArray(payload?.answers) ? payload.answers : [payload];
+      if (workPackage.schema === 'authorized-work-v2' &&
+          (payload?.storePort !== 'StorePort-v2' || payload.nodeId !== node.nodeId ||
+           payload.contractVersion !== 'store-node-reply-v1' || raw.length !== workPackage.packages.length ||
+           workPackage.packages.some((p,i) => payload.revisions?.[i] !== hash(p) ||
+             raw[i]?.jobId !== p.packageId || raw[i]?.revisionId !== p.revisionId))) {
+        base.error = 'SUPPLIER_OR_REVISION_MISMATCH';
+        return base;
+      }
       base.participationLevel = payload?.participationLevel || base.participationLevel;
       base.capability = base.participationLevel;
-      base.answers = raw;
       base.validation = raw.map((answer) => validateStoreAnswer(answer, refuseCodes));
       const bad = base.validation.filter((row) => !row.ok);
       base.ok = bad.length === 0 && raw.length > 0;
+      if (base.ok) {
+        base.answers = raw;
+        base.offers = Array.isArray(payload.offers) ? payload.offers : [];
+      }
       base.error = bad.length ? 'SCHEMA:' + bad.map((row) => row.errors.join(',')).join(';') : null;
       return base;
     } catch (error) {

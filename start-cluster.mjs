@@ -7,10 +7,9 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { homeServer } from './server.mjs';
 
-const protocol = 'STB-YARD-LOCAL-1';
 const specs = [
   { nodeId: 'yard-full', location: 'YARD-FULL', name: 'Independent Lumberyard', level: 'FULL_CELL', woodService: 'select' },
   { nodeId: 'yard-cut', location: 'YARD-CUT', name: 'Partner Yard', level: 'STOCK_AND_CUT' },
@@ -29,7 +28,9 @@ function startNode(spec, dir) {
   const profile = JSON.parse(readFileSync(join(root, '21-interoperability/store.json'), 'utf8'));
   profile.location = spec.location;
   profile.name = spec.name;
-  if (spec.laborMinutes) profile.laborMinutes = spec.laborMinutes;
+  if (spec.publication || spec.level !== 'FULL_CELL')
+    profile.publication = { ...spec.publication, participationLevel: spec.level };
+  if (spec.laborMinutes !== undefined) profile.laborMinutes = spec.laborMinutes;
   if (spec.woodService) profile.woodService = spec.woodService;
   const cfg = join(dir, spec.nodeId + '.json');
   writeFileSync(cfg, JSON.stringify(profile));
@@ -66,30 +67,20 @@ function startNode(spec, dir) {
   return { child, reported, spec };
 }
 
-async function publishLevel(node) {
-  if (node.spec.level === 'FULL_CELL') return;
-  const response = await fetch(node.base + '/v1/publication', {
-    method: 'POST',
-    headers: { authorization: 'Bearer ' + node.keys.manager, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      action: 'publish', key: randomUUID(), version: 1, preview: false,
-      changes: { participationLevel: node.spec.level },
-      protocol, node: node.spec.location, release: node.release,
-    }),
-  });
-  if (!response.ok) throw new Error('participation publish failed for ' + node.spec.nodeId);
-}
-
 export async function startCluster(options = {}) {
   const ephemeral = options.ephemeral === true;
-  const dir = mkdtempSync(join(tmpdir(), 'stb-cluster-'));
-  const started = specs.map((spec) => startNode(spec, dir));
+  const dir = options.directory ?? (ephemeral ? null : process.env.STB_DATA_DIR) ?? mkdtempSync(join(tmpdir(), 'stb-cluster-'));
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const suppliers = options.suppliers ?? specs;
+  if (!suppliers.length || new Set(suppliers.map(s => s.nodeId)).size !== suppliers.length ||
+      new Set(suppliers.map(s => s.location)).size !== suppliers.length ||
+      suppliers.some(s => !/^[a-z0-9-]+$/.test(s.nodeId))) throw Error('Distinct yard profiles required');
+  const started = suppliers.map((spec) => startNode(spec, dir));
   const apps = [];
   for (const row of started) {
     const reported = await row.reported;
     const node = { ...row, ...reported };
     apps.push(node);
-    await publishLevel(node);
   }
   const nodes = apps.map((node) => ({
     nodeId: node.spec.nodeId,
@@ -100,12 +91,16 @@ export async function startCluster(options = {}) {
     location: node.spec.location,
   }));
   const origin = 'https://home.local';
-  const token = 'b'.repeat(64);
+  const key = join(dir, 'owner.key');
+  try { writeFileSync(key, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 }); }
+  catch (err) { if (err.code !== 'EEXIST') throw err; }
+  const token = readFileSync(key, 'utf8');
+  if (!/^[a-f0-9]{64}$/.test(token)) throw Error('Invalid owner key');
   const woodToken = 'a'.repeat(64);
   const previousWood = process.env.WOOD_URL;
   const previousWindow = process.env.WINDOW_URL;
   process.env.WOOD_URL = nodes[0].baseUrl;
-  process.env.WINDOW_URL = nodes[3].baseUrl;
+  process.env.WINDOW_URL = nodes.find(n => n.specialty)?.baseUrl || nodes[0].baseUrl;
   const user = homeServer(origin, token, fetch, woodToken, join(dir, 'home.sqlite'), { nodes });
   await new Promise((ok, fail) => user.once('error', fail).listen(ephemeral ? 0 : (options.userPort ?? 3000), '127.0.0.1', ok));
   const userBase = 'http://127.0.0.1:' + user.address().port;
