@@ -1,8 +1,21 @@
+import { appendFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startCluster } from '../../start-cluster.mjs';
 import { validateStoreAnswer } from '../../04-home/yard-client.mjs';
 import { requestFor } from '../../04-home/window-request.mjs';
+
+async function capture(url, init) {
+  const response = await fetch(url, init);
+  if (process.env.STB_CAPTURES && /store-(answer|accept)$/.test(url)) {
+    const decision = url.endsWith('accept');
+    const reply = await response.clone().json();
+    const rows = [[decision ? 'Acceptance' : 'Disclosure',JSON.parse(init.body)],
+      [decision ? (reply.receiptId ? 'Receipt' : 'DecisionRefusal') : 'NodeReply',reply]];
+    for (const row of rows) appendFileSync(process.env.STB_CAPTURES, JSON.stringify(row)+'\n');
+  }
+  return response;
+}
 
 function cents(usd) { return Math.round(usd * 100); }
 function answer(comparison, nodeId, packageId) {
@@ -16,7 +29,7 @@ function answer(comparison, nodeId, packageId) {
 }
 
 test('twin export fans out, refuses, and exhausts service capacity', async (t) => {
-  const cluster = await startCluster({ ephemeral: true, preview: false });
+  const cluster = await startCluster({ ephemeral: true, preview: false, transport:capture });
   t.after(() => cluster.close());
   const headers = {
     origin: cluster.origin,
@@ -206,7 +219,7 @@ test('twin export fans out, refuses, and exhausts service capacity', async (t) =
 });
 
 test('one owner chooses one of two independent configured yards', async t => {
-  const profiles = { ephemeral: true, preview: false, suppliers: [
+  const profiles = { ephemeral: true, preview: false, transport:capture, suppliers: [
     { nodeId: 'a', location: 'YARD-A', name: 'Local A', level: 'FULL_CELL' },
     { nodeId: 'b', location: 'YARD-B', name: 'Local B', level: 'FULL_CELL', publication: { terms: { E01: 'included' } } },
   ] };
@@ -243,4 +256,58 @@ test('one owner chooses one of two independent configured yards', async t => {
   assert.deepEqual(await send('receipts'), [first]);
   assert.deepEqual(await send('accept', decision), first);
   console.log('Independent offers and selected receipt',a.totalCents,b.totalCents,first.offer.nodeId,first.receiptId);
+});
+
+test('lost requests and replies recover on the same offer without crossing browser owners', async t => {
+  let fault, committed;
+  const cluster = await startCluster({ephemeral:true, preview:false, suppliers:[
+    {nodeId:'a',name:'Yard A',location:'YARD-A',level:'FULL_CELL'}
+  ], transport:async (url,init) => {
+    if (!url.endsWith('accept')) return capture(url,init);
+    if (fault === 'before') throw Error('request lost');
+    const result = await capture(url,init);
+    if (fault === 'after') {
+      committed = await result.clone().json();
+      throw Error('response lost');
+    }
+    return result;
+  }});
+  t.after(() => cluster.close());
+  async function browser() {
+    const cookie = (await fetch(cluster.userBase+'/')).headers.get('set-cookie').split(';')[0];
+    return async (path, body) => {
+      const res = await fetch(cluster.userBase+'/v1/home-1/'+path, {
+        method:body?'POST':'GET', headers:{origin:cluster.userBase,cookie,'content-type':'application/json'},
+        body:JSON.stringify(body)});
+      return res.json();
+    };
+  }
+  const a = await browser(), b = await browser();
+  const home = await a('twin');
+  assert.notEqual((await b('twin')).ownerId,home.ownerId);
+  assert.equal((await b('twin?owner='+home.ownerId)).error,'PREVIEW_REQUIRED');
+  assert.equal((await b('twin/brace',{ownerId:home.ownerId,lengthIn:18})).error,'OWNER_CONTEXT_REQUIRED');
+  assert.deepEqual(await a('twin'),home);
+  const select = {packageIds:['home-1:0'],targetNodeIds:['a']};
+  for (const phase of ['before','after']) {
+    const p = await a('fanout',select);
+    const reply = await a('fanout',{...select,action:'confirm',token:p.token,revisions:p.revisions});
+    const offer = reply.nodes[0].offers[0];
+    const decision = {nodeId:'a',packageId:offer.packageId,revision:p.revisions[0].revision,
+      token:p.token,consent:true,offerId:offer.id};
+    assert.equal((await b('accept',decision)).error,'PREVIEW_REQUIRED');
+    fault = phase;
+    assert.equal((await a('accept',decision)).error,'DECISION_PENDING');
+    fault = null;
+    const receipt = await a('accept',decision);
+    assert.ok(receipt.receiptId);
+    if (phase === 'after') assert.deepEqual(receipt,committed);
+    assert.deepEqual(await a('accept',decision),receipt);
+    assert.equal((await a('receipts')).filter(x=>x.offer.id===offer.id).length,1);
+    assert.deepEqual(await b('receipts'),[]);
+  }
+  await a('twin/room',{room:{id:'room-living',name:'Living',lengthIn:100,widthIn:60,heightIn:96}});
+  const blocked = await a('fanout',select);
+  assert.equal(blocked.error,'REQUIREMENTS_UNRESOLVED');
+  assert.equal((await a('fanout',{...select,action:'confirm',token:blocked.token,revisions:blocked.revisions})).transmitted,false);
 });

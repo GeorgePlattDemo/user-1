@@ -101,7 +101,7 @@ export async function startCluster(options = {}) {
   const previousWindow = process.env.WINDOW_URL;
   process.env.WOOD_URL = nodes[0].baseUrl;
   process.env.WINDOW_URL = nodes.find(n => n.specialty)?.baseUrl || nodes[0].baseUrl;
-  const user = homeServer(origin, token, fetch, woodToken, join(dir, 'home.sqlite'), { nodes });
+  const user = homeServer(origin, token, options.transport ?? fetch, woodToken, join(dir, 'home.sqlite'), { nodes });
   await new Promise((ok, fail) => user.once('error', fail).listen(ephemeral ? 0 : (options.userPort ?? 3000), '127.0.0.1', ok));
   const userBase = 'http://127.0.0.1:' + user.address().port;
   let proxy = null;

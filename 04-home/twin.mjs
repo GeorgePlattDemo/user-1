@@ -264,22 +264,22 @@ export function openTwin(file) {
       if (spec) spec.measurementKeys = [...new Set([...(spec.measurementKeys || []), key])];
       return api.save(twin);
     },
-    saveGuest(session) {
+    saveGuest(session, ownerId = 'home-1') {
       if (!session || !/^guest-[a-z0-9-]{1,40}$/.test(session.id)) throw Error('MISSING_REQUIRED_FACT');
       const rooms = session.rooms || [];
       const openings = session.openings || [];
       rooms.forEach(assertRoom);
       openings.forEach((o) => assertOpening(o, rooms));
       const stored = { id: session.id, play: session.play || null, rooms, openings, promoted: false, ownerId: null };
-      db.prepare('INSERT OR REPLACE INTO guest VALUES(?,?,0,NULL)').run(session.id, JSON.stringify(stored));
+      db.prepare('INSERT OR REPLACE INTO guest VALUES(?,?,0,NULL)').run(ownerId + ':' + session.id, JSON.stringify(stored));
       return stored;
     },
-    guest(id) {
-      const row = db.prepare('SELECT data FROM guest WHERE id=?').get(id);
+    guest(id, ownerId = 'home-1') {
+      const row = db.prepare('SELECT data FROM guest WHERE id=?').get(ownerId + ':' + id);
       return row ? JSON.parse(row.data) : null;
     },
     promoteGuest(guestId, ownerId = 'home-1') {
-      const guest = api.guest(guestId);
+      const guest = api.guest(guestId, ownerId);
       if (!guest || guest.promoted) throw Error('CONSENT_OR_SCOPE_REQUIRED');
       const twin = api.ensure(ownerId);
       for (const room of guest.rooms) {
@@ -302,7 +302,7 @@ export function openTwin(file) {
       }
       guest.promoted = true;
       guest.ownerId = ownerId;
-      db.prepare('UPDATE guest SET data=?, promoted=1, owner=? WHERE id=?').run(JSON.stringify(guest), ownerId, guestId);
+      db.prepare('UPDATE guest SET data=?, promoted=1, owner=? WHERE id=?').run(JSON.stringify(guest), ownerId, ownerId + ':' + guestId);
       return api.save(twin);
     },
     linkOpening(ownerId, link) {

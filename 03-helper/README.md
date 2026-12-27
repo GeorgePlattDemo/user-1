@@ -1,6 +1,6 @@
 # STB Helper across the home
 
-The static guide starts off and displays local prompts. The [server Helper](../04-home/helper.mjs) reads [trade guidance](../skills/README.md) and can answer locally. With a configured model key it may send the message, rules, skill excerpts and tool results to the configured provider. Local fallback can follow a failed call.
+The static guide starts off and displays local prompts. The [server Helper](../04-home/helper.mjs) reads [trade guidance](../skills/README.md) and can answer locally. The demo never calls a model provider, even when a key is present. A future provider requires separately verified, scoped consent.
 
 Both paths offer Interpreted suggestions. Only an explicit owner action saves a measurement. Neither path confirms facts, accepts a quote or authorizes work. [Authority tests](../05-verification/helper-authority.test.mjs) use a mocked model.
 
