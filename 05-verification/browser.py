@@ -17,6 +17,7 @@ with sync_playwright() as pw:
     page.on('request', lambda r: external.append(r.url) if not r.url.startswith(origin) else None)
     page.goto(origin)
     click, fill = page.click, page.fill
+    click('#home')
     assert page.locator('details[data-index]').count() == 6
     assert page.locator('progress').get_attribute('value') == '0'
     click('#helper')
@@ -86,6 +87,7 @@ with sync_playwright() as pw:
     assert 'Verify sill' in page.inner_text('table')
     page.evaluate('localStorage.clear()')
     page.reload()
+    click('#home')
     page.on('dialog', lambda d: d.accept())
     page.set_input_files('#upload',path)
     page.wait_for_selector('text=Imported local record')
