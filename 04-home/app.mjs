@@ -71,10 +71,16 @@ try {
   );
 }
 // A returning visit from System resumes the owner record if present, otherwise the fictional example.
+// Redirect immediately and stop initialization to avoid flashes of obsolete content.
 if (fromSystem && !example && location.hash === "#returning" && !saved && !blocked) {
   location.replace("index.html?example=1&from=system#returning");
+  // Do not continue; the new load will handle the matrix.
+  throw new Error("Redirecting to fictional example matrix");
 }
-if (fromSystem) $("sample").querySelector(".close-home").href = systemHome;
+if (fromSystem) {
+  const close = document.querySelector(".close-home");
+  if (close) close.href = systemHome;
+}
 
 function save(change, msg, section) {
   try {
@@ -472,7 +478,7 @@ function matrix() {
     <div class="projects">
       <div class="page-eyebrow">The orchestration layer that reduces information arbitrage</div>
       <h1>Every vertical. Every action. <span class="accent">One governed record.</span>
-        <a class="proof-layer-inline-link" href="04-home/guest.html#alcove">Start a wood project →</a></h1>
+        <a class="proof-layer-inline-link" href="${fromSystem ? systemHome : '04-home/guest.html#alcove'}">Start a wood project →</a></h1>
       <p class="lede">Each row is a home project. Each column is an action. Open a cell to work on that step, or choose a dated note in the archive to see what you decided and why. Your measurements and decisions stay with your home.</p>
       <div class="matrix-card">
         <div class="matrix-titlebar"><span class="home-ico">⌂</span><div><div class="t">Home Projects</div>
@@ -531,7 +537,7 @@ function openCell(project, stage, selected) {
     (selected ? '<section class="selected-note"><h3>Saved owner note</h3>' +
       receipt(selected, revisions.length) + '</section>' : "") +
     evidence(p) +
-    (p.type === "Critical fit" ? '<a href="04-home/guest.html#alcove">Open the wood project tool · enter dimensions separately →</a>' : "") +
+    (p.type === "Critical fit" ? '<a href="' + (fromSystem ? systemHome : '04-home/guest.html#alcove') + '">Open the wood project tool · enter dimensions separately →</a>' : "") +
     "<p>" + esc([p.notes["Required measurements"], p.notes["Open questions"]].filter(Boolean).join(" · ")) + "</p>" +
     (help ? "<aside>STB Helper · " + esc(hint) + "</aside>" : "") +
     "<p>Use fictional notes only. Anyone using this browser profile can read them. Saving a note grants no approval and places no order.</p>" +
