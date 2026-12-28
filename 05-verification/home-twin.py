@@ -260,7 +260,10 @@ with sync_playwright() as pw:
         assert export() == updated
         click("#start")
         page.wait_for_selector("#owner-overview .overview")
-        click("#table")
+        click("#owner-overview [data-next]")
+        assert loc(".tour-controls select").input_value() == "1"
+        assert not loc("#intake-overlay").count()
+        click("#owner-overview [data-record]")
         click("#sample .close-home")
         page.wait_for_selector("#returning")
         # Existing fictional work remains intact when opening Returning User.
@@ -358,6 +361,31 @@ with sync_playwright() as pw:
         assert loc(".grid-cell").count() == 35
         assert not page.evaluate("localStorage.getItem('stb.home1.v1')")
         click("#sample .action")
+        # The presentation stays on this page, including all four project examples.
+        picker = loc(".tour-controls select")
+        picker.locator("option").first.wait_for(state="attached")
+        assert picker.locator("option").count() == 30
+        assert loc(".story-slide").count() == 18
+        assert loc(".story-slide .case").count() == 6
+        assert "One continuous data stream" in loc("#custody").inner_text()
+        before = page.evaluate("localStorage.getItem('stb.sample.home1')")
+        for i in range(1, 30):
+            click("[data-next]")
+            assert picker.input_value() == str(i), (i, picker.input_value())
+            fits()
+        assert loc("[data-next]").is_disabled()
+        assert loc(".proj[data-type=Patio]").evaluate("e => e.getBoundingClientRect().top < innerHeight")
+        click("[data-prev]")
+        assert picker.input_value() == "28"
+        picker.select_option("2")
+        assert loc("#layers").evaluate("e => e.getBoundingClientRect().top < 80")
+        loc("#fulfillment").evaluate("e => e.scrollIntoView()")
+        page.wait_for_function("document.querySelector('.tour-controls select').value === '15'")
+        picker.select_option("19")
+        assert loc("#baseline").evaluate("e => e.getBoundingClientRect().top < 80")
+        assert page.evaluate("localStorage.getItem('stb.sample.home1')") == before
+        assert not page.evaluate("localStorage.getItem('stb.home1.v1')")
+        picker.select_option("0")
         click(".ribbon .close-home")
         page.wait_for_selector("#returning")
         assert not errors, errors

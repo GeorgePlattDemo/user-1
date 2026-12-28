@@ -622,9 +622,11 @@ function showOverview() {
   const slot = $("owner-overview");
   if (slot.childNodes.length) return;
   slot.textContent = "Loading overview…";
-  // Reuse only the static Review illustration, never the example record.
-  import("./example.mjs").then(m => m.intakeSource()).then(source => {
-    slot.replaceChildren(source.querySelector("img.overview"));
+  // Share static narration only. The owner's intake uses its own forms and storage.
+  import("./example.mjs").then(async ({ intakeSource, walkthrough }) => {
+    const source = await intakeSource();
+    slot.replaceChildren(...source.querySelectorAll("img.overview, .tour-controls, .story"));
+    walkthrough(slot, $("sample"), $("table"));
   }).catch(() => { slot.textContent = "Overview image unavailable."; });
 }
 function render(section) {
@@ -865,7 +867,10 @@ function begin(route) {
   $("value").closest(".panel").scrollIntoView({ block: "start" });
 }
 $("start").onclick = () => {
-  if (page !== "home") return go("home");
+  if (page !== "home") {
+    $("owner-overview").classList.toggle("from-matrix", page === "table");
+    return go("home");
+  }
   const sources = document.querySelector(".sources");
   sources.querySelector("a").focus();
   sources.scrollIntoView();

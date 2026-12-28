@@ -251,6 +251,52 @@ function paint() {
     btn.setAttribute("aria-pressed", String(on));
   });
 }
+// A single reading order for scrolling and slide controls. No record writes on navigation.
+export function walkthrough(root, intake, recordButton) {
+  const bar = root.querySelector(".tour-controls");
+  const picker = bar.querySelector("select");
+  const back = bar.querySelector("[data-prev]");
+  const next = bar.querySelector("[data-next]");
+  const frames = [root.querySelector(".overview"), ...root.querySelectorAll(".story-slide"), intake,
+    ...root.querySelectorAll(".segment, .proj[data-type]")];
+  const start = frames.indexOf(intake);
+  frames.forEach((frame, i) => {
+    const name = i === 0 ? "Overview" : i === start ? "Source intake" :
+      frame.querySelector("h2, .pname").textContent;
+    picker.add(new Option((i + 1) + " / " + frames.length + " · " + name, i));
+  });
+  function sync() {
+    if (!bar.getClientRects().length) return;
+    const atEnd = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
+    const top = atEnd ? window.innerHeight : bar.offsetHeight + 22;
+    const i = frames.findLastIndex(frame => frame.getClientRects().length &&
+      frame.getBoundingClientRect().top <= top);
+    picker.selectedIndex = Math.max(0, i);
+    bar.style.setProperty("--progress", (picker.selectedIndex + 1) / frames.length * 100 + "%");
+    back.disabled = i <= 0;
+    next.disabled = i === frames.length - 1;
+  }
+  function visit(i) {
+    const target = frames[i];
+    if (!target) return;
+    const section = target.closest("details");
+    if (section) section.open = true;
+    if (!i) window.scrollTo(0, 0);
+    else target.scrollIntoView({ block: "start" });
+    sync();
+  }
+  back.onclick = () => visit(picker.selectedIndex - 1);
+  next.onclick = () => visit(picker.selectedIndex + 1);
+  picker.onchange = () => visit(picker.selectedIndex);
+  bar.querySelector("[data-record]").onclick = () => recordButton.click();
+  bar.querySelector("[data-intake]").onclick = () => visit(start);
+  window.addEventListener("scroll", sync, { passive: true });
+  window.addEventListener("resize", sync);
+  root.addEventListener("toggle", sync, true);
+  sync();
+}
+if (one("#intake-overlay")) walkthrough(one("#intake-overlay"), one("#baseline"), one(".ribbon [data-open=table]"));
+
 if (one("#intake-overlay")) run(() => {
   stored = localStorage.getItem(key);
   record = stored ? check(JSON.parse(stored)) : start(document);
