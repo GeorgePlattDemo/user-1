@@ -6,6 +6,19 @@
     <title>Scan-to-Build · Wood projects</title>
     <link rel="stylesheet" href="04-home/example.css" />
     <link rel="stylesheet" href="04-home/home.css" />
+
+    <style>
+      /* Prevent flash of landing on Returning User / matrix routes */
+      html.force-workspace #landing { display: none !important; }
+      html.force-workspace #workspace { display: block !important; }
+      html.force-workspace #workspace[hidden] { display: block !important; }
+    </style>
+    <script>
+      // Run before paint: hide landing immediately if arriving on returning or matrix path
+      if (location.hash === '#returning' || location.hash === '#table' || location.search.includes('example=1')) {
+        document.documentElement.classList.add('force-workspace');
+      }
+    </script>
   </head>
   <body>
     <header>
