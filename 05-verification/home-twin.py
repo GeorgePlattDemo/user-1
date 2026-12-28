@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 origin = "http://127.0.0.1:8080"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
-    for width, height in [(390, 820), (1280, 800)]:
+    for width, height in [(390, 820), (1024, 850), (1280, 800)]:
         page = browser.new_page(viewport=dict(width=width, height=height))
         page.set_default_timeout(4000)
         errors, sends = [], []
@@ -253,10 +253,20 @@ with sync_playwright() as pw:
         shelf = updated["facts"][-1]
         assert (shelf["key"], shelf["value"], shelf["status"]) == ("Alcove geometry", "66 in", "Estimated")
         assert shelf["ref"] == "Top shelf proposal"
+        # A saved owner goes straight to their own matrix, even with a demo present.
+        page.goto(origin)
+        click("#returning")
+        page.wait_for_selector(".work")
+        assert export() == updated
+        click("#start")
+        page.wait_for_selector("#owner-overview .overview")
+        click("#table")
+        click("#sample .close-home")
+        page.wait_for_selector("#returning")
         # Existing fictional work remains intact when opening Returning User.
         previous = json.loads(page.evaluate("localStorage.getItem('stb.sample.home1')"))
         page.goto(origin)
-        click("#returning")
+        click("#demo")
         page.wait_for_selector("table .grid-cell")
         extended = export()
         assert extended["activity"][-len(previous["activity"]):] == previous["activity"]
@@ -269,15 +279,23 @@ with sync_playwright() as pw:
         # First visit to the fictional matrix with a separate saved owner record.
         page.evaluate("localStorage.removeItem('stb.sample.home1')")
         page.goto(origin)
-        click("#returning")
+        click("#demo")
         page.wait_for_selector("table .grid-cell")
         assert loc("#workspace > .tag").inner_text().startswith("HOME-1 · FICTIONAL")
         assert loc(".sources").is_hidden()
         assert loc("table .grid-cell").count() == 35
-        assert loc(".archive-link").count() == 8
+        assert loc(".rownum").all_inner_texts() == list("1234567")
+        assert loc("th.fn-h").count() == 5
+        assert loc(".cell-live-dot").count() == 7
+        assert loc(".stage-done").count() == 6
+        assert loc(".work .channel-list li").count() == 6
+        assert loc(".work .legend").is_visible()
+        assert loc(".vname.anchor").first.inner_text().startswith("Woodwork")
+        assert loc(".vname.proof").first.inner_text().startswith("Windows")
+        assert loc(".archive-link").count() == 13
         assert loc("#import").is_hidden()
         fits()
-        left, right = [item.bounding_box() for item in loc(".work > .panel").all()]
+        left, right = [item.bounding_box() for item in loc(".work > .projects, .work > .rail").all()]
         if width == 390:
             assert right["y"] >= left["y"] + left["height"]
         else:
@@ -313,24 +331,35 @@ with sync_playwright() as pw:
         loc(".archive-link").first.click()
         assert "Keep the pipe accessible" in loc(".selected-note").inner_text()
         click("#dismiss")
-        loc('.archive-link[data-event="6"]').click()
+        original = next(i for i, e in enumerate(demo["activity"]) if "radiator pipe" in e["note"])
+        loc(f'.archive-link[data-event="{original}"]').click()
         assert "Keep the pipe accessible" not in loc(".selected-note").inner_text()
         assert "radiator pipe" in loc(".selected-note").inner_text()
         click("#dismiss")
-        assert "Home record & source intake" in loc("#sample .action").inner_text()
+        assert "← Back to intake" in loc("#sample .action").inner_text()
         click("#sample .action")
         page.wait_for_selector(".sec-head")
+        assert loc(".overview").evaluate("async e => {await e.decode(); return [e.naturalWidth,e.naturalHeight]}") == [1448, 1086]
         assert loc(".sec-head").count() == 6 and loc(".sources a").count() == 4
         click(".ribbon [data-open=table]")
-        assert loc(".archive-link").count() == 9
+        assert loc(".archive-link").count() == 14
         page.goto(origin)
-        click("#returning")
+        click("#demo")
         page.wait_for_selector("table .grid-cell")
-        assert len(export()["activity"]) == 9
+        assert len(export()["activity"]) == 14
         assert "Keep the pipe accessible" in loc(".archive").inner_text()
         click('#sample a[href="index.html"]')
         click("#resume a")
         assert export() == updated
+        page.evaluate("localStorage.clear()")
+        page.goto(origin)
+        click("#returning")
+        page.wait_for_selector(".work")
+        assert loc(".grid-cell").count() == 35
+        assert not page.evaluate("localStorage.getItem('stb.home1.v1')")
+        click("#sample .action")
+        click(".ribbon .close-home")
+        page.wait_for_selector("#returning")
         assert not errors, errors
         print("PASS", width, height)
         page.close()

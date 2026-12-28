@@ -121,16 +121,18 @@ function start(root) {
   });
   return check(r);
 }
-// Returning User opens the same fictional record as the intake page.
-// Read the four original project descriptions once without navigating to intake.
+// Share the original illustration and read the four project descriptions from one source.
+export async function intakeSource() {
+  const response = await fetch(new URL("./example.html", import.meta.url));
+  if (!response.ok) throw Error("Example intake unavailable");
+  return new DOMParser().parseFromString(await response.text(), "text/html");
+}
 export async function returningExample(previous) {
   if (previous?.projects.some(p => p.type === "Roofing" &&
       p.notes["Reference or document"] === "Home-1 example · Roofing")) return previous;
   let r = previous ? structuredClone(previous) : null;
   if (!r) {
-    const response = await fetch(new URL("./example.html", import.meta.url));
-    if (!response.ok) throw Error("Example intake unavailable");
-    const source = new DOMParser().parseFromString(await response.text(), "text/html");
+    const source = await intakeSource();
     r = start(source);
   }
   const entries = [];
@@ -155,6 +157,7 @@ export async function returningExample(previous) {
   const door = plan("Doors", "Pre-hung door refinish", "Will the new finish suit the louvered door?");
   const siding = plan("Siding", "Siding repair", "Can the existing profile be matched?");
   const roof = plan("Roofing", "Roof maintenance", "What does the old permit actually cover?");
+  note(original("Critical fit"), "09", 0, "Compare fixed and adjustable shelves before laying out the alcove.", "Shelf ideas");
   note(roof, 10, 0, "Look for the warranty that goes with the 2016 re-shingle permit.", "Roof file");
   note(siding, 11, 0, "Photograph the damaged panel and record its profile before comparing replacements.", "West wall");
   note(door, 12, 0, "Compare spray and brush finishes for the louvers.", "Door finish study");
@@ -162,7 +165,11 @@ export async function returningExample(previous) {
   note(original("Deck"), 14, 0, "Ask a professional to inspect the ledger and flashing. Permit history is incomplete.", "Deck checklist");
   note(original("Windows"), 15, 0, "Compare insert and full-frame approaches. Keep the trim span separate from the opening.", "Opening study");
   note(original("Critical fit"), 16, 1, "Leave room for the radiator pipe at the lower left. Verify clearance before sizing shelves.", "Alcove sketch");
+  note(original("Windows"), 16, 1, "Mark the dining room opening on the sketch. Verify the sill height on site.", "Window sketch");
   note(original("Windows"), 17, 2, "Ask whether removal and trim are included. No quote received.", "Questions for installers");
+  note(original("Critical fit"), 18, 2, "Ask the yard to list cutting and material separately.", "Yard questions");
+  note(original("Critical fit"), 19, 3, "Check the wood species and quantities before deciding whether to buy.", "Purchase checklist");
+  note(original("Critical fit"), 20, 4, "Measure the stair turn before choosing pickup or delivery.", "Access checklist");
   // Keep prior design numbers and every existing reference intact.
   r.activity.unshift(...entries.filter(e => e.stage !== 1 ||
     !r.activity.some(old => old.project === e.project && old.stage === 1)));

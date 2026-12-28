@@ -155,7 +155,7 @@ body{margin:0;background:var(--ik-paper);overflow-wrap:anywhere}
 .ribbon{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;background:#102e54;color:white;padding:12px 16px;font:13px/1.5 system-ui}
 .ribbon a,.ribbon button{color:white}
 .ribbon button{border:1px solid #cce;background:none;padding:5px;border-radius:5px;cursor:pointer}
-#feedback{width:100%;text-align:center;color:#cee5ff}
+#feedback{display:block;margin:8px 0;font-size:14px;color:var(--ik-muted)}
 #intake-overlay button.perm{font-family:inherit}
 #intake-overlay .advice{background:#edf6f3;color:#164b43;padding:12px;font-size:14px;border-left:3px solid #10745b}
 #intake-overlay input{max-width:100%}
@@ -219,13 +219,13 @@ body{margin:0;background:var(--ik-paper);overflow-wrap:anywhere}
 }
 
 .sources a:focus-visible {outline:3px solid #075b53;outline-offset:3px}
-.cycle, .sources, .boundary {
+.sources, .boundary {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
   gap:10px;
   margin:16px 0;
 }
-.cycle div, .sources a, .boundary article {
+.sources a, .boundary article {
   padding:14px;
   border-radius:6px;
   background:white;
@@ -233,11 +233,7 @@ body{margin:0;background:var(--ik-paper);overflow-wrap:anywhere}
   border:1px solid #c7d6e5;
   font-weight:600;
 }
-.cycle div {background:#102e54;color:white;border:none}
-.cycle div:first-child {background:#07685e}
-.cycle small, .sources small {display:block;font-size:14px;font-weight:400}
-.cycle small {color:#bfe9ea}
-.cycle > span:not(.mini) {grid-column:1/-1;background:#e0f1ef;color:#075b53;text-align:center;padding:7px}
+.sources small {display:block;font-size:14px;font-weight:400}
 .sources a {text-decoration:none;border-top:4px solid #08746c}
 .sources a:hover {border-color:#08746c}
 .sources small {margin-top:6px;color:#43566e}
@@ -257,16 +253,62 @@ body{margin:0;background:var(--ik-paper);overflow-wrap:anywhere}
 .boundary dt {font-weight:600}
 .ribbon :focus-visible {outline:3px solid white}
 @media(max-width:640px){
-  .cycle,.sources {grid-template-columns:repeat(2,minmax(0,1fr));font-size:14px}
-  .cycle div,.sources a {padding:9px}
+  .sources {grid-template-columns:repeat(2,minmax(0,1fr));font-size:14px}
+  .sources a {padding:9px}
   .segment,.specimen {padding:10px}
   #intake-overlay .proj-top .right {flex-wrap:wrap;margin-left:0}
 }
-.mini {display:grid;font-size:13px;color:white}
-.mini span {display:flex;align-items:center;justify-content:space-between}
-.mini span::after {content:"";width:43%;height:9px;background:repeating-linear-gradient(to right,#9ddcd2 0 16%,transparent 16% 20%)}
 @media(min-width:950px) {
-  .cycle,.sources {grid-template-columns:repeat(4,minmax(0,1fr))}
-  .cycle div + div {position:relative}
-  .cycle div + div::before {content:"›";position:absolute;left:-12px;top:25%;font-size:22px;color:#07685e}
+  .sources {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+.overview {
+  display:block;
+  width:100%;
+  height:auto;
+  max-height:calc(100svh - 100px);
+  object-fit:contain;
+  background:#fafaf9;
+}
+.ribbon, .matrix-page #sample {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:12px;
+  padding:9px 18px;
+  margin:0;
+  background:#111;
+  color:white;
+  font:600 13px/1.4 system-ui,sans-serif;
+}
+.ribbon a, .matrix-page #sample :is(.action,button,a.close-home) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:36px;
+  width:auto;
+  background:#111;
+  border:1px solid #555;
+  color:white;
+  font:inherit;
+  border-radius:7px;
+  padding:7px 14px;
+  text-decoration:none;
+}
+.ribbon a.close-home, .matrix-page #sample.tools a.close-home {
+  background:white;
+  color:#111;
+  text-decoration:underline;
+}
+.ribbon span, .record-name {
+  margin-left:auto;
+  font-size:11px;
+  text-transform:uppercase;
+  color:#ccc;
+  letter-spacing:.12em;
+}
+@media(max-width:700px) {
+  .ribbon, .matrix-page #sample {gap:6px;padding:8px;flex-direction:row;flex-wrap:wrap}
+  .ribbon a {font-size:12px;padding:6px}
+  .ribbon span, .record-name {width:100%;margin:0;font-size:10px}
 }

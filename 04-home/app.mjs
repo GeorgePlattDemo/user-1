@@ -399,119 +399,106 @@ function evidence(p) {
     .filter(f => f.key === "Finished sill height" && f.ref === sillRef)
     .map(f => "<p>" + esc([f.ref, f.value, f.date, f.source, f.status].join(" · ")) + "</p>").join("");
 }
+const capabilities = [
+  ["Videos, articles and project references", "archive + share options"],
+  ["Task-specific tools and measurements", "design archive"],
+  ["Work packages and independent vendor answers", "quote archive"],
+  ["Funding choices and purchase terms", "decision archive"],
+  ["Stores, vendors, fabrication and delivery", "service archive"],
+];
+const possibleRoutes = [
+  ["⌂", "Stores / Lumberyards", "#15803d"],
+  ["⚙", "Local fabrication", "#7045aa"],
+  ["▣", "Vendors & fab", "#2551d8"],
+  ["▶", "Delivery / Fulfillment", "#b91c1c"],
+  ["☷", "Tiered service providers", "#c2410c"],
+  ["✓", "Shared outcomes", "#3552c7"],
+];
 function matrix() {
-  const counts = new Map();
-  for (const e of record.activity) {
-    const k = e.project + "-" + e.stage;
-    counts.set(k, (counts.get(k) || 0) + 1);
-  }
-  const lines = record.projects
-    .map((p, id) => {
-      const selections = ["Funding", ...(choices[p.type] || [])]
-        .filter(k => p.notes[k] && p.notes[k] !== sillRef)
-        .map(k => "<br>" + esc(k + " · " + p.notes[k])).join("") + evidence(p);
-      if (!p.active)
-        return example
-          ? "<tr><td><strong>" +
-              esc(p.name) +
-              "</strong><br><small>" +
-              esc(library.includes(p.type) ? "Woodwork · " + p.type : p.type) +
-              ' · Candidate</small>' + selections + '</td><td><button data-toggle="' +
-              id +
-              '">Activate</button></td><td>—</td><td>—</td><td>—</td><td>—</td></tr>'
-          : "";
-      const wood = library.includes(p.type);
-      return (
-        "<tr><td><strong>" +
-        esc(p.name) +
-        "</strong><br><small>" +
-        esc(wood ? "Woodwork · " + p.type : p.type) +
-        "</small><br>" +
-        (example ? "" : esc(p.notes["Open questions"])) + selections +
-        (wood && !example ? "<br>" + link : "") +
-        "</td>" +
-        stages
-          .map(([name], j) => {
-            const count = counts.get(id + "-" + j) || 0;
-            return (
-              '<td><button class="grid-cell ' +
-              (count ? "filled" : "") +
-              '" data-project="' +
-              id +
-              '" data-stage="' +
-              j +
-              '" aria-label="' +
-              esc(p.name) +
-              " · " +
-              name +
-              '">' +
-              (count ? count + (count === 1 ? " entry" : " entries") : "Open") +
-              "</button></td>"
-            );
-          })
-          .join("") +
-        "</tr>"
-      );
-    })
-    .join("");
-  const versions = new Map();
-  record.activity.forEach((e) => {
+  const versions = new Map(), latestStage = new Map(), marked = new Set();
+  record.activity.forEach(e => {
     if (e.stage === 1) versions.set(e.project, e.basis);
+    latestStage.set(e.project, e.stage);
+    marked.add(e.project + "-" + e.stage);
   });
-  const log = record.activity
-    .map((e, index) => ({ e, index }))
-    .reverse()
-    .map(
-      ({ e, index }) =>
-        '<div class="item"><button class="archive-link" data-event="' + index + '">' +
-        esc(record.projects[e.project].name) +
-        " · " +
-        stages[e.stage][0] +
-        "</button>" +
-        receipt(e, versions.get(e.project) || 0) +
-        "</div>",
-    )
-    .join("");
-  return (
-    '<div class="work"><div class="panel"><div class="row"><h2>Project matrix</h2><button id="new">+ New project</button></div><p>' +
-    summary(record).active +
-    " active projects · " +
-    record.activity.length +
-    " activity entries · " +
-    record.activity.filter((e) => e.stage === 1).length +
-    " design notes · Owner notes only</p>" +
-    '<div class="scroll" tabindex="0" aria-label="Project activities, scroll sideways for more"><table><thead><tr><th>Project / trade</th>' +
-    stages
-      .map(
-        ([name], j) =>
-          '<th scope="col">' +
-          name +
-          "<br><small>" +
-          [
-            "What do I know?",
-            "What must fit?",
-            "Who can supply it?",
-            "What do I agree to?",
-            "What was delivered?",
-          ][j] +
-          "</small></th>",
-      )
-      .join("") +
-    "</tr></thead><tbody>" +
-    lines +
-    "</tbody></table></div>" +
-    (!lines
-      ? "<p>Activate a saved candidate below or add a new idea to start a row.</p>"
-      : "") +
-    "<p>Open a cell to inspect a stage or add a note. No approval, purchase or completion is implied.</p><small>Idea precedes " +
-    trail.join(" → ") +
-    "</small></div>" +
-    '<div class="panel"><h2>Activity archive</h2><p>Select an entry to inspect its date, source and project.</p><div class="archive">' +
-    (log || "No notes recorded.") +
-    '</div></div></div>' + sillStudy() + '<div class="panel"><h2>All ideas</h2>' +
-    candidateList() +
-    "</div>"
-  );
+  // Display order never changes the project indices used by saved evidence.
+  const rows = record.projects.map((p, id) => ({ p, id }));
+  if (example) {
+    const order = ["Critical fit", "Windows", "Doors", "Siding", "Roofing", "Deck", "Patio"];
+    const rank = ({ p }) => order.includes(p.type) ? order.indexOf(p.type) : order.length;
+    rows.sort((a, b) => rank(a) - rank(b));
+  }
+  const lines = rows.filter(({ p }) => example || p.active).map(({ p, id }, i) => {
+    const wood = library.includes(p.type);
+    const title = wood ? "Woodwork" : p.type;
+    const label = wood ? "Patented capture → fabrication cell" :
+      p.type === "Windows" ? "Worked proof of the twin" : "";
+    const selections = ["Funding", ...(choices[p.type] || [])]
+      .filter(k => p.notes[k] && p.notes[k] !== sillRef)
+      .map(k => "<br>" + esc(k + " · " + p.notes[k])).join("") + evidence(p);
+    const cells = stages.map(([name], j) => {
+      const current = latestStage.get(id) === j;
+      const savedNote = marked.has(id + "-" + j);
+      const marker = current
+        ? `<span class="chip stage-current">${esc(p.name)}</span><span class="cell-live-dot"></span>`
+        : savedNote ? '<span class="chip stage-done">✓</span>'
+        : j === 0 && !latestStage.has(id) ? '<span class="cell-empty-hint">Start here →</span>' : "";
+      return `<td class="cell${wood ? " wood" : ""}${current ? " active-stage" : ""}">
+        <button class="grid-cell" data-project="${id}" data-stage="${j}"
+          aria-label="${esc(p.name)} · ${name}${current ? " · Latest note" : savedNote ? " · Saved note" : ""}">${marker}</button></td>`;
+    }).join("");
+    return `<tr><td class="rownum">${i + 1}</td>
+      <td class="vname ${wood ? "anchor" : p.type === "Windows" ? "proof" : ""}">
+        ${esc(title)}<span class="vsub">${label}</span>
+        ${!example || !latestStage.has(id) ? esc(p.name) : ""}
+        ${example ? "" : "<br>" + esc(p.notes["Open questions"])}${selections}
+        ${wood && !example ? "<br>" + link : ""}</td>
+      ${p.active ? cells : `<td colspan="5">Candidate <button data-toggle="${id}">Activate</button></td>`}</tr>`;
+  }).join("");
+  const log = record.activity.map((e, index) =>
+    `<div class="item"><button class="archive-link" data-event="${index}">
+      <span class="stage-tag">${stages[e.stage][0]}</span>${esc(record.projects[e.project].name)}</button>
+      ${receipt(e, versions.get(e.project) || 0)}</div>`
+  ).reverse().join("");
+  return `<div class="work">
+    <div class="projects">
+      <div class="page-eyebrow">The orchestration layer that reduces information arbitrage</div>
+      <h1>Every vertical. Every action. <span class="accent">One governed record.</span>
+        <a class="proof-layer-inline-link" href="04-home/guest.html#alcove">Start a wood project →</a></h1>
+      <p class="lede">Each row is a home project. Each column is an action. Open a cell to work on that step, or choose a dated note in the archive to see what you decided and why. Your measurements and decisions stay with your home.</p>
+      <div class="matrix-card">
+        <div class="matrix-titlebar"><span class="home-ico">⌂</span><div><div class="t">Home Projects</div>
+          <div class="addr">${esc(latest(record, "Property address")?.value || (example ? "128 Alcove Ln, Greensboro, NC" : "My home"))}</div></div>
+          <span class="stats">${summary(record).active} active projects · ${versions.size} with designs · ${record.activity.length} owner notes</span></div>
+        <div class="scroll matrix-scroll" tabindex="0" aria-label="Project activities, scroll sideways for more">
+          <table class="matrix"><thead><tr><th class="spine" rowspan="2">Verticals</th><th class="cap"></th>
+            ${capabilities.map(([cap, sub]) => `<th class="cap">${cap}<span class="plus">+ ${sub}</span></th>`).join("")}</tr>
+            <tr><th class="actions-h">Actions</th>${stages.map(([name], j) =>
+              `<th class="fn-h" scope="col">${j === 1 ? "Design / Configure" : name}</th>`).join("")}</tr></thead>
+            <tbody>${lines}</tbody></table>
+        </div>
+        ${lines ? "" : "<p>Activate a saved candidate below or add a new idea to start a row.</p>"}
+        <div class="matrix-caption">Markers show saved owner notes only. They do not indicate approval, purchase or completed work.</div>
+        <div class="matrix-foot"><div class="legend">
+          <span><i class="swatch anchor"></i>Woodwork</span><span><i class="swatch proof"></i>Windows</span>
+          <span><i class="swatch warm"></i>Wood activity</span><span>✓ Saved note</span><span><i class="dot"></i>Latest note</span>
+        </div><button id="new">+ New project</button></div>
+      </div>
+    </div>
+    <div class="rail">
+      <div class="panel">
+        <div class="panel-h"><span class="t">Orchestration</span><span class="s">possible routes</span></div>
+        <div class="funnel"><div class="f-title">${latestStage.size} projects with owner notes</div>
+          Your home record stays private. Choose the recipient and review the work package before sharing. Nothing here sends a request or places an order.</div>
+        <ul class="channel-list">${possibleRoutes.map(([icon, name, color]) =>
+          `<li><span class="ch-ico" style="color:${color}">${icon}</span><span class="ch-name">${name}</span><span class="ch-count">—</span></li>`).join("")}</ul>
+      </div>
+      <div class="panel"><div class="panel-h"><span class="t">Record archive</span><span class="s">dated owner notes</span></div>
+        <div class="archive eventlog">${log || '<div class="empty-note">No notes recorded.</div>'}</div>
+        <div class="matrix-caption">Open a note to inspect its project, stage and source.</div>
+      </div>
+    </div></div>
+    <small>Idea precedes ${trail.join(" → ")}</small>${sillStudy()}<div class="panel"><h2>All ideas</h2>${candidateList()}</div>`;
 }
 const windowSessions = new Map();
 function openCell(project, stage, selected) {
@@ -534,6 +521,7 @@ function openCell(project, stage, selected) {
     (selected ? '<section class="selected-note"><h3>Saved owner note</h3>' +
       receipt(selected, revisions.length) + '</section>' : "") +
     evidence(p) +
+    (p.type === "Critical fit" ? '<a href="04-home/guest.html#alcove">Open the wood project tool · enter dimensions separately →</a>' : "") +
     "<p>" + esc([p.notes["Required measurements"], p.notes["Open questions"]].filter(Boolean).join(" · ")) + "</p>" +
     (help ? "<aside>STB Helper · " + esc(hint) + "</aside>" : "") +
     "<p>Use fictional notes only. Anyone using this browser profile can read them. Saving a note grants no approval and places no order.</p>" +
@@ -630,22 +618,39 @@ function catalogue() {
     '<small>Library order from System d2686cd0. Adding an idea starts a local project only.</small></div>'
   );
 }
+function showOverview() {
+  const slot = $("owner-overview");
+  if (slot.childNodes.length) return;
+  slot.textContent = "Loading overview…";
+  // Reuse only the static Review illustration, never the example record.
+  import("./example.mjs").then(m => m.intakeSource()).then(source => {
+    slot.replaceChildren(source.querySelector("img.overview"));
+  }).catch(() => { slot.textContent = "Overview image unavailable."; });
+}
 function render(section) {
   if (!blocked) tell("");
   if (example) {
     $("sample").innerHTML =
-      '<a class="action" href="04-home/example.html">← Home record &amp; source intake</a> <a href="index.html">Leave example</a>';
+      '<a class="action" href="04-home/example.html">← Back to intake</a> <a class="close-home" href="index.html">× Close</a>';
     document.querySelector("#workspace > .tag").textContent =
       "HOME-1 · FICTIONAL EXAMPLE · 128 ALCOVE LN";
     $("import").hidden = true;
     $("export").textContent = "Export example";
   }
+  $("sample").querySelector(".record-name")?.remove();
+  if (page === "table") {
+    const name = document.createElement("span");
+    name.className = "record-name";
+    name.textContent = "Home as a Twin · " + (example ? "Fictional Home-1" : "Working record");
+    $("sample").append(name);
+  }
   $("workspace").classList.toggle("matrix-page", page === "table");
   $("export").title = "Full exports contain private information. Store your copy securely outside repositories.";
   $("why").hidden = page !== "home";
   $("intro").hidden = example || page !== "home";
+  if (!example && page === "home" && $("landing").hidden) showOverview();
   document.querySelector(".sources").hidden = page !== "home";
-  if (!example) $("start").textContent = page === "table" ? "← Home record & source intake" :
+  if (!example) $("start").textContent = page === "table" ? "← Back to intake" :
     saved ? "Continue my home record" : "Start my home record";
   $("title").textContent = {
     home: saved ? "My home record" : "One home record, many projects",
@@ -876,12 +881,16 @@ if (example || location.hash || blocked) showWorkspace();
 else {
   $("helper").hidden = true;
   $("resume").hidden = !saved;
+  if (saved) {
+    $("returning").href = "index.html#table";
+    $("returning").querySelector("span").textContent = "My projects →";
+  }
 }
 $("resume").querySelector("a").onclick = event => {
   event.preventDefault();
   go("home");
 };
-if (example && location.hash !== "#new") page = "table";
+if ((example && location.hash !== "#new") || location.hash === "#table") page = "table";
 if (location.hash === "#projects") page = "lib";
 render(example && location.hash === "#new" ? 5 : undefined);
 if (example && location.hash === "#new") $("name").focus();
