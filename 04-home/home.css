@@ -593,3 +593,7 @@ main:has(.matrix-page) {margin:0;width:100%;max-width:none}
 @media(max-width:640px) {
   #returning {font-size:15px;width:100%;justify-content:space-between}
 }
+.work .route-link {display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+.work .route-link:hover {text-decoration:underline}
+#cell article p {white-space:pre-line}
+.work .queue-item {display:block;width:100%;margin-top:6px;font-size:13px;text-align:left}

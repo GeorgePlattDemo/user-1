@@ -7,21 +7,16 @@
     <link rel="stylesheet" href="04-home/example.css" />
     <link rel="stylesheet" href="04-home/home.css" />
 
-    <style>
-      /* Prevent flash of landing on Returning User / matrix routes */
-      html.force-workspace #landing { display: none !important; }
-      html.force-workspace #workspace { display: block !important; }
-      html.force-workspace #workspace[hidden] { display: block !important; }
-    </style>
-    <script>
-      // Run before paint: hide landing immediately if arriving on returning or matrix path
-      if (location.hash === '#returning' || location.hash === '#table' || location.search.includes('example=1')) {
-        document.documentElement.classList.add('force-workspace');
-      }
-    </script>
   </head>
   <body>
-    <header>
+    <p id="loading" role="status">Opening Scan-to-Build…</p>
+    <script>
+      setTimeout(() => {
+        const status = document.getElementById("loading");
+        if (status) status.textContent = "Still waiting for the application. Reload if the connection failed.";
+      }, 10000);
+    </script>
+    <header hidden>
       <a class="brand" href="index.html">Scan-to-Build</a>
       <nav aria-label="Sections">
         <button id="home">My home</button><button id="table">My projects</button
@@ -30,7 +25,7 @@
       </nav>
     </header>
     <main>
-    <div id="landing">
+    <div id="landing" hidden>
       <section class="wood-start">
         <div>
           <p class="tag">NEW USER · WOOD PROJECTS</p>
@@ -86,7 +81,7 @@
       <div id="sample" class="tools">
         <button class="primary" id="start">Start my home record</button>
         <a href="04-home/example.html">Explore a fictional home</a>
-        <a href="04-home/guest.html#alcove">Start a wood project</a>
+        <a data-wood href="https://system-candidate-production.up.railway.app/live/system-build-current.html?from=home#projects">Start a wood project</a>
         <a class="close-home" href="index.html">× Close</a>
       </div>
       <p class="caution">Your home record is yours to keep and reuse. A supplier may need the work you want done, not everything you know about your house. Review exactly what will be sent, to whom, and why. Keep a backup of your record.</p>
@@ -131,6 +126,6 @@
       </footer>
     </div>
     </main>
-    <script type="module" src="04-home/app.mjs"></script>
+    <script type="module" src="04-home/app.mjs?v=home1"></script>
   </body>
 </html>

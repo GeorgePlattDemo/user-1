@@ -19,10 +19,13 @@ import {
 } from "./model.mjs";
 const $ = (id) => document.getElementById(id),
   view = $("view"),
-  example = new URLSearchParams(location.search).get("example") === "1",
+  params = new URLSearchParams(location.search),
+  resume = location.hash === "#resume",
+  returning = resume || location.hash === "#returning",
   fromSystem = new URLSearchParams(location.search).get("from") === "system",
   systemHome = "https://system-candidate-production.up.railway.app/",
-  key = example ? "stb.sample.home1" : "stb.home1.v1",
+  woodTools = systemHome + "live/system-build-current.html?from=home",
+  ownerKey = "stb.home1.v1",
   now = () => new Date().toISOString();
 const esc = (x) =>
   String(x)
@@ -40,17 +43,28 @@ const input = (label, id, values, type = "text") =>
   "</label>";
 const val = (id) => $(id).value.trim(),
   tell = (x) => ($("message").textContent = x);
-let record = blank(),
+let example = params.get("example") === "1",
+  key = ownerKey,
+  context,
+  record = blank(),
   saved = null,
   page = "home",
   help = false,
   dirty = false,
   blocked = false;
 try {
+  if (resume) {
+    context = JSON.parse(sessionStorage.getItem("stb.woodReturn") || "null");
+    sessionStorage.removeItem("stb.woodReturn");
+  }
+  if (returning && !example) {
+    example = context ? context.example === true : localStorage.getItem(ownerKey) === null;
+  }
+  key = example ? "stb.sample.home1" : ownerKey;
   saved = localStorage.getItem(key);
   if (saved) record = upgrade(JSON.parse(saved));
-  if (example && location.hash === "#returning") {
-    const { returningExample } = await import("./example.mjs");
+  if (example && returning) {
+    const { returningExample } = await import("./example.mjs?v=home1");
     const next = await returningExample(saved ? record : null);
     if (next !== record) {
       if (localStorage.getItem(key) !== saved) throw Error("Example changed in another tab");
@@ -60,8 +74,8 @@ try {
       record = next;
     }
   } else if (example && !saved) {
-    location.replace("04-home/example.html");
-    blocked = true;
+    const { returningExample } = await import("./example.mjs?v=home1");
+    record = await returningExample(null);
   }
 } catch {
   blocked = true;
@@ -70,13 +84,20 @@ try {
     "Browser storage is unavailable or invalid. Saving is disabled to protect existing data.",
   );
 }
-// A returning visit from System resumes the owner record if present, otherwise the fictional example.
-// Redirect immediately and stop initialization to avoid flashes of obsolete content.
-let redirecting = false;
-if (fromSystem && !example && location.hash === "#returning" && !saved && !blocked) {
-  redirecting = true;
-  location.replace("index.html?example=1&from=system#returning");
-}
+// The context never crosses origins. System receives only a fixed return route.
+document.addEventListener("click", event => {
+  const link = event.target.closest("a[data-wood]");
+  if (!link) return;
+  try {
+    sessionStorage.setItem("stb.woodReturn", JSON.stringify({
+      example, project: link.dataset.project, stage: link.dataset.stage,
+      event: link.dataset.event, at: record.projects[link.dataset.project]?.at
+    }));
+  } catch {
+    event.preventDefault();
+    tell("This browser cannot retain the return location. Your record remains here.");
+  }
+});
 if (fromSystem) {
   const close = document.querySelector(".close-home");
   if (close) close.href = systemHome;
@@ -428,6 +449,28 @@ const possibleRoutes = [
   ["☷", "Tiered service providers", "#c2410c"],
   ["✓", "Shared outcomes", "#3552c7"],
 ];
+// Only the seeded demonstration has proposed routes. A note is never a vendor request.
+function queue(channel) {
+  if (!example) return [];
+  const proposals = [
+    [0, "Critical fit", "Yard · shelf stock", 2],
+    [0, "Deck", "Yard · materials after inspection", 0],
+    [1, "Critical fit", "Cell · verify pipe clearance", 1],
+    [2, "Windows", "Window supplier · opening schedule", 2],
+    [2, "Doors", "Finishing shop · compare finishes", 0],
+    [2, "Siding", "Cladding supplier · profile match", 0],
+    [3, "Critical fit", "Delivery · check stair access", 4],
+    [5, "Windows", "Private review · no consent granted", 0],
+  ];
+  return proposals.flatMap(([route, type, label, stage]) => {
+    if (route !== channel) return [];
+    const project = record.projects.findIndex(p => p.active && p.type === type &&
+      p.notes["Reference or document"] === "Home-1 example · " + type);
+    const event = record.activity.findIndex(e => e.project === project && e.stage === stage &&
+      e.ref.startsWith("Fictional owner · "));
+    return event < 0 ? [] : [{ label, event }];
+  });
+}
 function matrix() {
   const versions = new Map(), latestStage = new Map(), marked = new Set();
   record.activity.forEach(e => {
@@ -478,7 +521,7 @@ function matrix() {
     <div class="projects">
       <div class="page-eyebrow">The orchestration layer that reduces information arbitrage</div>
       <h1>Every vertical. Every action. <span class="accent">One governed record.</span>
-        <a class="proof-layer-inline-link" href="${fromSystem ? systemHome : '04-home/guest.html#alcove'}">Start a wood project →</a></h1>
+        <a class="proof-layer-inline-link" data-wood rel="noreferrer" href="${woodTools}#projects">Start a wood project →</a></h1>
       <p class="lede">Each row is a home project. Each column is an action. Open a cell to work on that step, or choose a dated note in the archive to see what you decided and why. Your measurements and decisions stay with your home.</p>
       <div class="matrix-card">
         <div class="matrix-titlebar"><span class="home-ico">⌂</span><div><div class="t">Home Projects</div>
@@ -505,14 +548,14 @@ function matrix() {
         <div class="funnel"><div class="f-title">${latestStage.size} projects with owner notes</div>
           Your home record stays private. Choose the recipient and review the work package before sharing. Nothing here sends a request or places an order.</div>
         <ul class="channel-list">${possibleRoutes.map(([icon, name, color], i) => {
-          const count = example ? [2,1,3,1,0,1][i] || 0 : (record.activity.filter(e => e.stage === i).length || 0);
-          return `<li data-channel="${i}" style="cursor:pointer"><span class="ch-ico" style="color:${color}">${icon}</span><span class="ch-name">${name}</span><span class="ch-count">${count || "—"}</span></li>`;
-        }).join("")}</ul>
+          const count = queue(i).length;
+          return `<li><button class="route-link" data-channel="${i}"><span class="ch-ico" style="color:${color}">${icon}</span><span class="ch-name">${name}</span><span class="ch-count">${count || "—"}</span></button></li>`;
+        }).join("")}</ul><div id="queue" aria-live="polite"></div>
       </div>
       <div class="panel"><div class="panel-h"><span class="t">Record archive</span><span class="s">dated owner notes</span></div>
         <div class="archive eventlog">${log || '<div class="empty-note">No notes recorded.</div>'}</div>
         <div class="matrix-caption">Open a note to inspect its project, stage and source.
-          ${fromSystem ? '<br><a href="' + systemHome + 'live/system-build-current.html#my-projects">Earlier saved wood projects (System)</a>' : ''}
+          ${fromSystem ? '<br><a data-wood rel="noreferrer" href="' + systemHome + 'live/system-build-current.html?from=home&restore-saved=1#projects">Earlier saved wood projects (System)</a>' : ''}
         </div>
       </div>
     </div></div>
@@ -527,6 +570,13 @@ function openCell(project, stage, selected) {
   const prior = record.activity.filter(
     (e) => e !== selected && e.project === project && e.stage === stage,
   );
+  const promptsByStage = [
+    ["Source date", "Observation", "Reason to keep"],
+    ["Measurement and source", "Scope", "Unresolved conflict"],
+    ["Recipient", "Package version", "Answer or refusal", "Terms and exclusions"],
+    ["Offer reference", "Owner decision", "Receipt reference"],
+    ["Recipient", "Milestone or delivery", "Inspection", "Warranty and outcome"]
+  ][stage];
   const stageDetail = [
   "Saved articles, videos, references and owner observations. Why they were retained.",
   "Source measurements, reports, scope, design versions and unresolved conflicts.",
@@ -547,7 +597,7 @@ box.innerHTML =
     (selected ? '<section class="selected-note"><h3>Saved owner note</h3>' +
       receipt(selected, revisions.length) + '</section>' : "") +
     evidence(p) +
-    (p.type === "Critical fit" ? '<a href="' + (fromSystem ? systemHome : '04-home/guest.html#alcove') + '">Open the wood project tool · enter dimensions separately →</a>' : "") +
+    (library.includes(p.type) ? `<a data-wood rel="noreferrer" data-project="${project}" data-stage="${stage}" data-event="${record.activity.indexOf(selected)}" href="${woodTools}#projects">Open the wood project tool · enter dimensions separately →</a>` : "") +
     "<p>" + esc([p.notes["Required measurements"], p.notes["Open questions"]].filter(Boolean).join(" · ")) + "</p>" +
     (help ? "<aside>STB Helper · " + esc(hint) + "</aside>" : "") +
     "<p>Use fictional notes only. Anyone using this browser profile can read them. Saving a note grants no approval and places no order.</p>" +
@@ -568,15 +618,22 @@ box.innerHTML =
           .join("") +
         "</select></label>") +
     input(reference, "reference") +
+    promptsByStage.map((label, i) => input(label, "detail-" + i)).join("") +
     '<label>Owner note<textarea id="entry" maxlength="1500"></textarea></label><button id="append" class="primary">Add to record</button><p id="error" role="status"></p>' +
     (selected ? "<h3>Other entries in this stage</h3>" : "<h3>Previous entries</h3>") +
     (prior
       .reverse()
       .map((e) => receipt(e, revisions.length))
       .join("") || "None yet.");
+  function detailsText() {
+    return promptsByStage.flatMap((label, i) => {
+      const v = val("detail-" + i);
+      return v ? [label + " · " + v] : [];
+    });
+  }
   function discard() {
     return (
-      !(val("entry") || val("reference")) ||
+      !(val("entry") || val("reference") || detailsText().length) ||
       confirm("Discard the unsaved note?")
     );
   }
@@ -587,7 +644,12 @@ box.innerHTML =
     if (discard()) box.close();
   };
   $("append").onclick = () => {
-    if (!val("entry")) {
+    const note = [val("entry"), ...detailsText()].filter(Boolean).join("\n");
+    if (note.length > 1500) {
+      $("error").textContent = "Keep the note and its details within 1,500 characters.";
+      return;
+    }
+    if (!note) {
       $("error").textContent = "Enter an owner note first.";
       return;
     }
@@ -595,7 +657,7 @@ box.innerHTML =
       at: now(),
       project,
       stage,
-      note: val("entry"),
+      note,
       ref: val("reference"),
       basis: stage === 1 ? revisions.length + 1 : Number(val("basis")),
     };
@@ -649,7 +711,7 @@ function showOverview() {
   if (slot.childNodes.length) return;
   slot.textContent = "Loading overview…";
   // Share static narration only. The owner's intake uses its own forms and storage.
-  import("./example.mjs").then(async ({ intakeSource, walkthrough }) => {
+  import("./example.mjs?v=home1").then(async ({ intakeSource, walkthrough }) => {
     const source = await intakeSource();
     slot.replaceChildren(...source.querySelectorAll("img.overview, .tour-controls, .story"));
     walkthrough(slot, $("sample"), $("table"));
@@ -793,10 +855,11 @@ view.addEventListener("click", (e) => {
       status: amend || latest(r, "Finished sill height")?.value ? "Conflicting" : "Reported", at: now() });
   }, "Review the shared sill reference in both rows.");
   if (d.channel != null) {
-    const names = ["Research", "Design / Configure", "Quote / Shop", "Purchase", "Fulfillment", "Shared outcomes"];
-    const name = names[Number(d.channel)] || "Route";
-    const count = record.activity.filter(e => e.stage === Number(d.channel)).length;
-    tell(name + " · " + (count || "No") + " owner notes in this stage. Open a cell or archive item for detail. Not a live vendor connection.");
+    const index = Number(d.channel);
+    const items = queue(index);
+    $("queue").innerHTML = `<div class="matrix-caption"><h3>${possibleRoutes[index][1]}</h3>
+      ${items.length ? "Fictional planning only. Nothing sent." : "No recorded packages for this route."}
+      ${items.map(item => `<button class="queue-item" data-event="${item.event}">${item.label}</button>`).join("")}</div>`;
     return;
   }
   if (d.event != null) {
@@ -917,11 +980,10 @@ document.querySelector(".sources").onclick = event => {
     begin(a.hash.slice(1));
   }
 };
-if (redirecting) {
-  // Page is navigating away; do not initialize the old view.
-} else {
+{
   if (example || location.hash || blocked) showWorkspace();
   else {
+    $("landing").hidden = false;
     $("helper").hidden = true;
     $("resume").hidden = !saved;
     if (saved) {
@@ -934,11 +996,19 @@ if (redirecting) {
     go("home");
   };
   if ((example && location.hash !== "#new") || location.hash === "#table" ||
-      (fromSystem && location.hash === "#returning" && saved && !blocked)) page = "table";
+      returning) page = "table";
   if (location.hash === "#projects") page = "lib";
   render(example && location.hash === "#new" ? 5 : undefined);
   if (example && location.hash === "#new") $("name").focus();
 
   begin(location.hash.slice(1));
-  if (example && location.hash === "#returning") window.scrollTo(0, 0);
+  $("loading").remove();
+  document.querySelector("header").hidden = false;
+  if (returning) window.scrollTo(0, 0);
+  if (resume && context?.project != null && record.projects[context.project]?.at === context.at &&
+      record.projects[context.project]?.active && stages[context.stage]) {
+    const item = record.activity[context.event];
+    openCell(Number(context.project), Number(context.stage),
+      item?.project === Number(context.project) && item.stage === Number(context.stage) ? item : undefined);
+  }
 }

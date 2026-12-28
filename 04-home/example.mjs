@@ -123,7 +123,7 @@ function start(root) {
 }
 // Share the original illustration and read the four project descriptions from one source.
 export async function intakeSource() {
-  const response = await fetch(new URL("./example.html", import.meta.url));
+  const response = await fetch(new URL("./example.html?v=home1", import.meta.url));
   if (!response.ok) throw Error("Example intake unavailable");
   return new DOMParser().parseFromString(await response.text(), "text/html");
 }
@@ -185,6 +185,7 @@ function persist() {
     "Saved in Home-1 example only · No sharing or live connections.";
 }
 function stop(e) {
+  one(".ribbon").inert = false;
   one("#feedback").textContent =
     "Unable to save. Reload the example. " + e.message;
   document.querySelector("#intake-overlay").inert = true;
@@ -219,7 +220,7 @@ function paint() {
     const id = btn.dataset.report;
     const [key, value, source] = samples[id];
     const ref = "Home-1 sample · " + id;
-    btn.closest(".portal").querySelector(".pwhat").textContent =
+    btn.closest(".portal").querySelector(".sample-detail").textContent =
       [value, sampleDate, ref, "Estimated"].join(" · ");
     const f = record.facts.findLast((item) => item.key === key && item.source === source &&
       [ref, "Simulated Home-1 report"].includes(item.ref) && item.value);
@@ -239,10 +240,15 @@ function paint() {
       ? "review later entries in My home"
       : id === "facade" ? "verify individual sizes" : "verify width, depth and height");
   });
-  // Keep the illustrated 46–67% range. Each report occupies seven points.
+  // Review models seven points per sample. The residual point is outside these three samples.
+  const recorded = 46 + count * 7;
+  one(".progress .a").style.width = recorded + "%";
+  one(".progress .c").style.width = 68 - recorded + "%";
+  one("#mix").textContent = "Illustrative source mix · " + recorded + "% in record · " +
+    (68 - recorded) + "% connectable · 32% owner-entered";
   one("#pct").textContent = count + " of 3 samples recorded · Illustrative allocation only · " +
     (46 + count * 7) + "% example sources · " + (3 - count) * 7 +
-    "% available samples · 33% owner input. Coverage does not establish accuracy.";
+    "% available samples · 1% other connectable · 32% owner input. Coverage does not establish accuracy.";
   all(".perm").forEach((btn, i) => {
     const on =
       record.preferences.findLast((p) => p.channel === channels[i])?.enabled ||
@@ -371,7 +377,14 @@ if (one("#intake-overlay")) run(() => {
         })),
   );
   const fromSystem = new URLSearchParams(location.search).get("from") === "system";
-  if (fromSystem) one(".ribbon .close-home").href = "https://system-candidate-production.up.railway.app/";
+  if (fromSystem) {
+    one(".ribbon .close-home").href = "https://system-candidate-production.up.railway.app/";
+    for (const a of all('a[href*="example=1"]')) {
+      const url = new URL(a.href);
+      url.searchParams.set("from", "system");
+      a.href = url.href;
+    }
+  }
   all("[data-open]").forEach(
     (btn) =>
       (btn.onclick = (e) => {
@@ -403,6 +416,9 @@ if (one("#intake-overlay")) run(() => {
       : "Hide STB Helper";
   };
   paint();
+  for (const field of all(".pick")) field.disabled = false;
+  one("#intake-overlay").inert = false;
+  one(".ribbon").inert = false;
 });
 if (one("#intake-overlay")) window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();

@@ -409,3 +409,11 @@ body{margin:0;background:var(--ik-paper);overflow-wrap:anywhere}
   .tour-controls {display:none}
   .story-slide {min-height:0;break-before:page}
 }
+#intake-overlay .progress {flex-wrap:wrap}
+#intake-overlay .progress .pct {white-space:normal}
+#intake-overlay .progress .bar {min-width:160px}
+#intake-overlay .sample-detail {font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#intake-overlay .scope-note {padding:14px;background:#fffbeb;border-left:4px solid #e6b971}
+.story-slide {padding-inline:max(6%,calc((100% - 780px)/2));text-wrap:pretty}
+.story-slide h2 {text-wrap:balance}
+.story-pairs > div:last-child:nth-child(odd) {grid-column:1/-1}
