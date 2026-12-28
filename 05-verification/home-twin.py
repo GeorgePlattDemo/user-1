@@ -33,8 +33,48 @@ with sync_playwright() as pw:
 
         page.goto(origin)
         fits()
+        assert loc("#workspace").is_hidden() and loc("#resume").is_hidden()
+        assert loc("#make").inner_text().startswith("Make something")
+        click("#make")
+        page.wait_for_selector("#topIn")
+        assert loc("#kind").input_value() == "alcove"
+        assert loc("#keep").is_hidden()
+        page.fill("#topIn", "66")
+
+        def ask(expected):
+            with page.expect_response("**/guest/play") as response:
+                click("#play button")
+            assert response.value.request.post_data_json == expected
+            page.wait_for_selector("#keep")
+            fits()
+            return response.value.json()["answer"]
+
+        pine = ask(dict(kind="alcove", topIn=66, species="pine"))
+        assert pine["status"] == "SUPPORTABLE"
+        assert loc("#consequence .consequence").inner_text() == f'${pine["budget"]["totalCents"] / 100:.2f}'
+        click('[data-action="accept-budget"]')
+        with page.expect_download() as package:
+            click("#agreement a[download]")
+        packet = json.loads(package.value.path().read_text())
+        assert packet["decision"]["action"] == "accept-budget"
+        assert not page.evaluate("localStorage.getItem('stb.home1.v1')")
+        page.select_option("#species", "cherry")
+        assert loc("#keep").is_hidden() and not loc("#agreement a").count()
+        cherry = ask(dict(kind="alcove", topIn=66, species="cherry"))
+        assert cherry["status"] == "REFUSED"
+        assert cherry["code"] in loc("#consequence").inner_text()
+        assert not loc("#consequence .consequence, [data-action=accept-budget]").count()
+        click("#note")
+        page.wait_for_selector("#value")
+        assert loc("#destination").input_value() == "Alcove geometry"
+        assert loc("#status").input_value() == "Estimated"
+        assert not loc("#value").input_value()
+        assert not page.evaluate("localStorage.getItem('stb.home1.v1')")
+        fits()
         blank = export()
         assert not any(blank[k] for k in ("facts", "projects", "preferences"))
+        page.goto(origin)
+        click("#home")
         click("#start")
         click('[href="#document"]')
         page.select_option("#destination", label="Room dimensions")
@@ -108,7 +148,15 @@ with sync_playwright() as pw:
         assert "changed from" in loc(".archive").inner_text()
         click('#sample a[href="index.html"]')
         page.reload()
+        click("#resume a")
         assert export() == saved
+        page.goto(origin)
+        click(".alternate")
+        page.fill("#lengthIn", "18")
+        assert ask(dict(kind="braces", lengthIn=18))["status"] == "SUPPORTABLE"
+        click('a[href="../index.html#home"] >> nth=0')
+        assert export() == saved
+        assert not sends
         click(".specimen summary")
         page.wait_for_selector("#live-yards input")
         confirm = loc("[data-live=confirm]")
@@ -187,6 +235,24 @@ with sync_playwright() as pw:
         assert "REVISION_STALE" in loc("#live-summary").inner_text()
         assert confirm.is_disabled() and accept.is_disabled() and not loc("#boundary").inner_text()
         fits()
+        # Return from the wood project and save a design choice manually.
+        page.goto(origin)
+        click("#make")
+        page.fill("#topIn", "66")
+        ask(dict(kind="alcove", topIn=66, species="pine"))
+        assert "66 in" in loc("#reuse").inner_text()
+        click("#note")
+        page.fill("#value", "66")
+        page.fill("#units", "in")
+        page.fill("#ref", "Top shelf proposal")
+        click("#saveFact")
+        page.goto(origin)
+        click("#resume a")
+        updated = export()
+        assert updated["facts"][:-1] == saved["facts"]
+        shelf = updated["facts"][-1]
+        assert (shelf["key"], shelf["value"], shelf["status"]) == ("Alcove geometry", "66 in", "Estimated")
+        assert shelf["ref"] == "Top shelf proposal"
         assert not errors, errors
         print("PASS", width, height)
         page.close()

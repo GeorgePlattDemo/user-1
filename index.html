@@ -3,21 +3,66 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Home-1 · Scan-to-Build</title>
+    <title>Scan-to-Build · Wood projects</title>
     <link rel="stylesheet" href="04-home/example.css" />
     <link rel="stylesheet" href="04-home/home.css" />
   </head>
   <body>
     <header>
-      <div><strong>Scan-to-Build</strong> <span>/ User-1</span></div>
+      <a class="brand" href="index.html">Scan-to-Build</a>
       <nav aria-label="Sections">
         <button id="home">My home</button><button id="table">My projects</button
         ><button id="lib">Project library</button
-        ><button id="helper" aria-pressed="false">Show STB Helper</button>
-
+        ><button id="helper" hidden aria-pressed="false">Show STB Helper</button>
       </nav>
     </header>
     <main>
+    <div id="landing">
+      <section class="wood-start">
+        <div>
+          <p class="tag">WOOD PROJECTS</p>
+          <h1>What would you like to make?</h1>
+          <p>Try a set of shelves for an alcove. Choose the wood and the height of the top shelf. Ask a lumberyard what it can make and what it would cost.</p>
+          <a class="action" id="make" href="04-home/guest.html#alcove">Make something <span aria-hidden="true">→</span></a>
+          <a class="alternate" href="04-home/guest.html#braces">Try a pair of braces</a>
+          <small>No account required. The yard models the work and price. No order is placed.</small>
+        </div>
+        <figure>
+          <svg viewBox="0 0 360 345" role="img" aria-label="Sketch of five shelves between two wood uprights. The top shelf height can change.">
+            <defs>
+              <pattern id="grain" width="48" height="16" patternUnits="userSpaceOnUse">
+                <rect width="48" height="16" fill="#edc790"/>
+                <path d="M0 4 Q24 1 48 4 M0 11 Q24 14 48 11" fill="none" stroke="#dca96b"/>
+              </pattern>
+              <g id="board" stroke="#815325" stroke-linejoin="round">
+                <path d="M0 0h166l35-18H35Z" fill="url(#grain)"/>
+                <path d="M0 0h166v5H0Z" fill="#cc914e"/>
+              </g>
+            </defs>
+            <path fill="#d9e3de" d="M34 310l93-46 196 23-88 43Z"/>
+            <g stroke="#815325" stroke-linejoin="round">
+              <path fill="#d3a364" d="M79 311V40l35-18v271Z"/>
+              <path fill="#efc28a" d="M73 40h6v271h-6Z"/>
+              <use href="#board" x="79" y="266"/>
+              <use href="#board" x="79" y="221"/>
+              <use href="#board" x="79" y="176"/>
+              <use href="#board" x="79" y="142"/>
+              <use href="#board" x="79" y="66"/>
+              <path fill="#d3a364" d="M251 311V40l35-18v271Z"/>
+              <path fill="#efc28a" d="M245 40h6v271h-6Z"/>
+            </g>
+            <g stroke="#08746c" stroke-width="1.8" fill="none">
+              <path stroke-dasharray="4 4" d="M29 66h45m-45 245h45M80 96h164"/>
+              <path d="M40 66v245m-5-238 5-7 5 7m-10 231 5 7 5-7"/>
+            </g>
+            <text x="25" y="212" transform="rotate(-90 25 212)" fill="#075b53" font-size="14">65 in</text>
+          </svg>
+          <figcaption>Alcove shelves · 72 in high × 45½ in wide × 14 in deep</figcaption>
+        </figure>
+      </section>
+      <p id="resume" hidden><a href="#home">Return to my home record →</a></p>
+    </div>
+    <div id="workspace" hidden>
       <p class="tag">USER-1 &nbsp; / &nbsp; HOME AS A TWIN</p>
       <h1 id="title">Build your home record</h1>
       <div id="intro">
@@ -33,7 +78,7 @@
       <div id="sample" class="tools">
         <button class="primary" id="start">Start my home record</button>
         <a href="04-home/example.html">Explore a fictional home</a>
-        <a href="04-home/guest.html">Explore a project first</a>
+        <a href="04-home/guest.html#alcove">Start a wood project</a>
       </div>
       <p class="caution">Your home record is yours to keep and reuse. A supplier may need the work you want done, not everything you know about your house. Review exactly what will be sent, to whom, and why. Keep a backup of your record.</p>
       <p id="notice">Fictional data only. Anyone using this browser profile can read its unencrypted storage. Export before clearing site data. Full exports include private information. Keep them secure outside repositories. Import may replace your local record. Local preferences grant no access. Revoking one cannot recall information already sent.</p>
@@ -75,6 +120,7 @@
         Owner entry only · No automatic records, purchases or work orders.
         Changes persist after you use the save buttons.
       </footer>
+    </div>
     </main>
     <script type="module" src="04-home/app.mjs"></script>
   </body>

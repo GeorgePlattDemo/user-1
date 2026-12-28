@@ -84,8 +84,14 @@ window.addEventListener("beforeunload", (e) => {
     e.returnValue = "";
   }
 });
+function showWorkspace() {
+  $("landing").hidden = true;
+  $("workspace").hidden = false;
+  $("helper").hidden = false;
+}
 function go(to) {
   if (dirty && !confirm("Leave without saving the open form?")) return;
+  showWorkspace();
   page = to;
   dirty = false;
   render();
@@ -617,7 +623,7 @@ function render(section) {
     $("export").textContent = "Export example";
   }
   $("why").hidden = page !== "home";
-  $("intro").hidden = example || page !== "home" || !!saved;
+  $("intro").hidden = example || page !== "home";
   document.querySelector(".sources").hidden = page !== "home";
   if (!example) $("start").textContent = saved ? "Continue my home record" : "Start my home record";
   $("title").textContent = {
@@ -626,7 +632,7 @@ function render(section) {
     lib: "Project library",
   }[page];
   for (const id of ["home", "table", "lib"])
-    $(id).setAttribute("aria-pressed", String(id === page));
+    $(id).setAttribute("aria-pressed", String($("landing").hidden && id === page));
   view.innerHTML =
     page === "table"
       ? matrix()
@@ -797,6 +803,7 @@ const routes = {
   public: ["Parcel ID", "Assessor"],
   document: ["Inspection history", "Inspection"],
   measure: ["Room dimensions", "Owner entry"],
+  shelf: ["Alcove geometry", "Owner entry"],
   idea: ["What would you change?", "Owner entry"],
 };
 function begin(route) {
@@ -804,12 +811,28 @@ function begin(route) {
   if (dirty && !confirm("Discard unsaved changes?")) return;
   dirty = false;
   page = "home";
+  showWorkspace();
   const [key, source] = routes[route];
   const i = fields.findIndex(([, , keys]) => keys.includes(key));
   render(i);
   edit(view.querySelector("details[open]"), fields[i][2].indexOf(key));
   $("source").value = source;
   if (route === "document") $("documentType").focus();
+  if (route === "shelf" || route === "idea") {
+    const notice = document.createElement("p");
+    notice.className = "caution";
+    notice.textContent = "Use fictional data only. This browser profile stores your entries unencrypted. Save a secure backup before clearing site data.";
+    $("value").closest(".panel").querySelector("h3").after(notice);
+  }
+  if (route === "shelf") {
+    $("status").value = "Estimated";
+    $("value").placeholder = "Enter the proposed top shelf height";
+    $("ref").placeholder = "Your downloaded package or project notes";
+    $("value").closest(".panel").querySelector("h3").after(
+      "Enter your proposed height manually. Check the actual opening separately before relying on it."
+    );
+  }
+  $("value").closest(".panel").scrollIntoView({ block: "start" });
 }
 $("start").onclick = () => {
   if (page !== "home") go("home");
@@ -823,6 +846,15 @@ document.querySelector(".sources").onclick = event => {
     event.preventDefault();
     begin(a.hash.slice(1));
   }
+};
+if (example || location.hash || blocked) showWorkspace();
+else {
+  $("helper").hidden = true;
+  $("resume").hidden = !saved;
+}
+$("resume").querySelector("a").onclick = event => {
+  event.preventDefault();
+  go("home");
 };
 if (example && location.hash !== "#new") page = "table";
 if (location.hash === "#projects") page = "lib";

@@ -447,3 +447,29 @@ header nav a {
 .work th {z-index:2}
 .work th:first-child {z-index:3}
 #sample a:not(.action) {padding:8px 0}
+
+.brand {color:white;font-weight:700;font-size:21px;text-decoration:none}
+.brand:focus-visible {outline-color:white}
+.wood-start, .wood-bench {display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:36px}
+.wood-start {align-items:center;background:white;border:1px solid #d4dee8;border-radius:12px;padding:clamp(20px,4vw,56px)}
+.wood-start h1 {font-size:clamp(34px,4.4vw,58px);line-height:1.08;margin-bottom:20px}
+.wood-start .action {padding:13px 22px;font-size:17px;margin:10px 16px 12px 0}
+.wood-start .alternate, #resume a, #keep a {color:#114d84;font-weight:600;display:inline-block;padding:10px 0}
+.wood-start small {display:block;margin-top:8px}
+.wood-start figure {margin:0;background:#f0f5f4;border-radius:8px;padding:14px;text-align:center;font-size:14px;color:#36556a}
+.wood-start svg {display:block;width:100%;max-height:365px}
+#resume {margin:16px 0}
+#guest {max-width:996px}
+.wood-bench > * {min-width:0}
+#guest .response {margin-top:14px;overflow-wrap:anywhere}
+#guest #consequence {padding:18px;background:white;border-top:4px solid #08746c;border-radius:6px}
+#guest .mono {font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#guest #keep {border-top:1px solid #a9bace;margin-top:18px;padding:16px 0}
+#guest #keep a {margin-right:16px}
+#guest .send-note {background:#fff3dd;color:#563516;border-left:3px solid #ac5c09;font-size:14px;padding:10px}
+@media(max-width:760px) {
+  .wood-start, .wood-bench {grid-template-columns:1fr;gap:12px}
+  .wood-start svg {max-height:195px}
+  .wood-start .action {margin:4px 0;display:block;text-align:center}
+  #guest .response {margin-top:0}
+}

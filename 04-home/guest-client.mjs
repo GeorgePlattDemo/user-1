@@ -13,9 +13,26 @@ const label = action => action === "accept-budget" ? "Record this modeled budget
 function show(next) {
   payload = next;
   consequence.innerHTML = consequenceHtml(next);
-  helper.hidden = false;
+  const evidence = consequence.querySelector("details");
+  if (next.answer && evidence) {
+    const raw = evidence.querySelector("pre");
+    for (const line of consequence.querySelectorAll(":scope > p.mono")) raw.before(line);
+    evidence.querySelector("summary").textContent = "Request and raw JSON";
+  }
+  $("guidance").hidden = false;
   helper.innerHTML = helperHtml(next);
   const actions = actionsFor(next.answer);
+  $("keep").hidden = !actions.length;
+  if (actions.length) {
+    const shelves = $("kind").value === "alcove";
+    $("reuse").textContent = shelves
+      ? `Keep your proposed ${$("topIn").value} in shelf height with your room measurements. You can use the same record for a window seat or a repair.`
+      : "Keep your brace length and project notes together. You can refer to them when you repair or rebuild the same piece.";
+    $("note").href = "../index.html#" + (shelves ? "shelf" : "idea");
+    $("note").textContent = shelves ? "Enter shelf height manually" : "Enter a project note";
+  }
+  consequence.focus({ preventScroll: true });
+  if (matchMedia("(max-width: 760px)").matches) consequence.scrollIntoView();
   if (!actions.length) {
     agreement.hidden = true;
     agreement.replaceChildren();
@@ -45,11 +62,12 @@ function show(next) {
 
 async function decide(action, button) {
   button.disabled = true;
+  const recorded = agreement.querySelector("#recorded");
   const response = await fetch("/guest/decide", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ input: payload.input, answer: payload.answer, action }),
   });
-  const recorded = agreement.querySelector("#recorded");
+  if (!recorded.isConnected) return;
   if (!response.ok) {
     recorded.textContent = response.status === 409 ? "Decision blocked. No package." : "Not recorded.";
     button.disabled = action !== "agree-both-spots-customer-work" || agreement.querySelector("#agree")?.checked;
@@ -65,11 +83,25 @@ async function decide(action, button) {
   recorded.after(link);
 }
 
-$("kind").addEventListener("change", () => {
+function projectFields() {
   const braces = $("kind").value === "braces";
   $("length-label").hidden = !braces;
   $("top-label").hidden = braces;
   $("species-label").hidden = braces;
+  $("lengthIn").disabled = !braces;
+  $("topIn").disabled = braces;
+  $("scope").textContent = braces
+    ? "Two 2×4 braces with parallel 30° face miters and a centered spot on each piece. Set the finished length."
+    : "Five shelves in a 72 in high × 45½ in wide × 14 in deep alcove. Set the top shelf between 46 and 71 inches and choose the wood.";
+}
+if (location.hash === "#alcove") $("kind").value = "alcove";
+projectFields();
+$("kind").addEventListener("change", projectFields);
+$("play").addEventListener("input", () => {
+  payload = null;
+  consequence.textContent = "Ask the yard for an answer to these specifications.";
+  $("guidance").hidden = agreement.hidden = $("keep").hidden = true;
+  agreement.replaceChildren();
 });
 
 $("play").addEventListener("submit", async event => {
@@ -78,8 +110,11 @@ $("play").addEventListener("submit", async event => {
   const play = kind === "braces"
     ? { kind, lengthIn: Number($("lengthIn").value) }
     : { kind, topIn: Number($("topIn").value), species: $("species").value };
+  agreement.replaceChildren();
+  $("play").inert = true;
+  $("keep").hidden = true;
   consequence.innerHTML = "<p>Asking the yard…</p>";
-  helper.hidden = true;
+  $("guidance").hidden = true;
   agreement.hidden = true;
   let body;
   try {
@@ -90,5 +125,6 @@ $("play").addEventListener("submit", async event => {
   } catch {
     body = { status: "UNRESOLVED", reason: "No verified Store answer. Retry this revision." };
   }
+  $("play").inert = false;
   show(body);
 });
