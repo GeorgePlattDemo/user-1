@@ -45,6 +45,23 @@ export function loadYardConfig() {
   return JSON.parse(readFileSync(new URL('./yards.json', import.meta.url), 'utf8')).nodes;
 }
 
+// StorePort prices are decimal amounts. Converting a binary product directly
+// to cents would reject valid inputs such as 0.29 or accept rounded fractions.
+function cents(usd) {
+  if (!Number.isFinite(usd) || usd < 0) return null;
+  const value = Math.round(usd * 100);
+  return Number.isSafeInteger(value) && value / 100 === usd ? value : null;
+}
+
+function matchesExtension(qty, unit, amount) {
+  if (!Number.isFinite(qty) || qty <= 0 || unit === null || amount === null) return false;
+  if (Number.isSafeInteger(qty)) return qty * unit === amount;
+  const [digits, exponent = '0'] = String(qty).split('e');
+  const scale = (digits.split('.')[1]?.length ?? 0) - Number(exponent);
+  return BigInt(digits.replace('.', '')) * BigInt(unit) * 10n ** BigInt(Math.max(0, -scale))
+    === BigInt(amount) * 10n ** BigInt(Math.max(0, scale));
+}
+
 export function validateStoreAnswer(answer, refuseCodes = loadRefuseCodes()) {
   const errors = [];
   if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return { ok: false, errors: ['type'], answer };
@@ -61,7 +78,7 @@ export function validateStoreAnswer(answer, refuseCodes = loadRefuseCodes()) {
   if (answer.priceBasis != null && answer.priceBasis !== 'MODELED') errors.push('priceBasis');
   if (answer.status === 'SUPPORTABLE') {
     if (!Array.isArray(answer.lines) || answer.lines.length < 1) errors.push('lines');
-    if (typeof answer.totalUsd !== 'number' || !Number.isFinite(answer.totalUsd) || answer.totalUsd < 0 || Math.round(answer.totalUsd * 100) / 100 !== answer.totalUsd) errors.push('totalUsd');
+    if (cents(answer.totalUsd) === null) errors.push('totalUsd');
   } else if (typeof answer.refuseCode !== 'string' || !Object.hasOwn(refuseCodes,answer.refuseCode)) {
     errors.push('refuseCode');
   }
@@ -69,14 +86,18 @@ export function validateStoreAnswer(answer, refuseCodes = loadRefuseCodes()) {
   if (answer.notes !== undefined && !Array.isArray(answer.notes)) errors.push('notes');
   if (Array.isArray(answer.notes) && answer.notes.some((note) => typeof note !== 'string')) errors.push('notes');
   if (Array.isArray(answer.lines)) {
+    let sum = 0;
     for (const line of answer.lines) {
       if (!line || typeof line !== 'object') { errors.push('line'); continue; }
       if (typeof line.sku !== 'string' || !line.sku) errors.push('line.sku');
       if (typeof line.qty !== 'number' || line.qty <= 0 || !Number.isFinite(line.qty)) errors.push('line.qty');
       if ('modeledWorkMinutes' in line && (!Number.isFinite(line.modeledWorkMinutes) || line.modeledWorkMinutes < 0)) errors.push('line.minutes');
-      if (![line.unitPriceUsd,line.lineTotalUsd].every(n => Number.isFinite(n) && n >= 0)) errors.push('line.price');
+      const amount = cents(line.lineTotalUsd);
+      if (!matchesExtension(line.qty, cents(line.unitPriceUsd), amount)) errors.push('line.price');
+      if (amount !== null) sum += amount;
       for (const key of Object.keys(line)) if (!LINE_KEYS.has(key)) errors.push('line-extra:' + key);
     }
+    if (!Number.isSafeInteger(sum) || sum !== cents(answer.totalUsd)) errors.push('lines.total');
   }
   return { ok: errors.length === 0, errors, answer };
 }

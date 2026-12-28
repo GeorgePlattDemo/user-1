@@ -1,5 +1,17 @@
 # User-1 document index
 
+## Run the local demonstrations
+
+Use Node 24 and Python 3 with sibling checkouts named `user-1`, `store-one` and, for G2, `Store-2`. Run one command at a time from their parent directory with fictional information only.
+
+| Stage | Command | Open |
+| --- | --- | --- |
+| G1 · Four profiles | `STORE_ROOT="$PWD/store-one" node user-1/start-cluster.mjs` | [Home-1 intake](http://127.0.0.1:3000/06-custody/intake.html). The four profiles demonstrate different levels of participation. |
+| G2 · Two yards | `node Store-2/start.mjs` | The printed User-1 address. Load Greensboro, select both yards and preview the brace request. Keep manager keys private. |
+
+The G2 launcher supplies two independent yard connections to the same User-1 workspace software. Each launch uses its own local records. [Store Two](https://github.com/GeorgePlattDemo/Store-2#where-store-two-belongs) describes the reviewed reference revisions and the single-board milling trial. Stop the active launcher with Ctrl+C.
+
+
 Program owns research, shared architecture and [Definitions 2.0](../02-governance/README.md). Use the local implementation and verification guides below. Dated records describe their own revisions.
 
 ## Current
@@ -21,7 +33,7 @@ Program owns research, shared architecture and [Definitions 2.0](../02-governanc
 
 User-1 does not publish the Store One contract set. It vendors a copy. `PIN.json` names set `store-contracts-1`, Store One commit `8b6503d4f58f9f6c3033170b0a8981ad630fc153`, and the SHA-256 of each file under `contracts/store-one/store-contracts-1/`. `server.mjs` checks those bytes before it listens. To move the byte pin, land the Store One contract change first, copy the files into a new set directory, and change `PIN.json` in the same change. Do not edit a pinned file by itself.
 
-The integration job is a different pin. It checks Store One out at `ce46279b86621c7f1d3169540c15625c6c1236c1` and runs the HTTP scripts. That commit is not the contract-byte commit. Both are current on purpose.
+The [integration workflow](../.github/workflows/user-1.yml) identifies the separate Store One checkout used for HTTP tests. The checkout can advance independently of the vendored contract bytes.
 
 ## Stock data path
 
@@ -35,12 +47,13 @@ B1–B6, D1, [D4](../D4-FINAL-REPORT.md) and `NARRATIVE.md` record earlier work.
 
 ## Preserved shared copies
 
-These files match the Store One origin copies byte for byte and remain pinned, not new definition or governance authorities. The System definitions snapshot preserves the predecessor vocabulary under Definitions 2.0. Copied AGENTS and helper guidance remain historical records. Links inside them still name `SYSTEM-MASTER.md`, `src/system/`, and other program paths that are not in this repository. See the [source register](../02-governance/README.md) for their exact identities.
+Use the original revision below to follow links in their historical context. The [source register](../02-governance/README.md) records the local evidence and its provenance. Current instructions are in [AGENTS.md](../AGENTS.md).
 
-| This repository | Store One |
-|---|---|
-| [01-definitions/DEFINITIONS.md](../01-definitions/DEFINITIONS.md) | `01-definitions/DEFINITIONS.md` |
-| [02-governance/3d-solutions-program/AGENTS.md](../02-governance/3d-solutions-program/AGENTS.md) | `02-governance/01-3d-solutions-program/AGENTS.md` |
-| [02-governance/new-system/AGENTS.md](../02-governance/new-system/AGENTS.md) | `02-governance/02-new-system/AGENTS.md` |
-| [02-governance/store-zero/AGENTS.md](../02-governance/store-zero/AGENTS.md) | `02-governance/03-store-zero/AGENTS.md` |
-| [03-helper/AI-ASSISTED-INTAKE.md](../03-helper/AI-ASSISTED-INTAKE.md) | `03-specifications/AI-ASSISTED-INTAKE.md` |
+| Preserved local path | Original revision |
+| --- | --- |
+| `01-definitions/DEFINITIONS.md` | [new-system · d2686cd0](https://github.com/GeorgePlattDemo/new-system/blob/d2686cd01a52fa1c14a8cc03eed220e63832a294/docs/DEFINITIONS.md) |
+| `02-governance/3d-solutions-program/AGENTS.md` | [3d-solutions-program · 77d59b5a](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/77d59b5aaf8cdc6036258aaccf998ce68fe6ac58/AGENTS.md) |
+| `02-governance/new-system/AGENTS.md` | [new-system · d2686cd0](https://github.com/GeorgePlattDemo/new-system/blob/d2686cd01a52fa1c14a8cc03eed220e63832a294/AGENTS.md) |
+| `02-governance/store-zero/AGENTS.md` | [store-zero · bd34a8b5](https://github.com/GeorgePlattDemo/store-zero/blob/bd34a8b548832396c6810459f68a2663b87a7aaf/AGENTS.md) |
+| `03-helper/AI-ASSISTED-INTAKE.md` | [new-system · d2686cd0](https://github.com/GeorgePlattDemo/new-system/blob/d2686cd01a52fa1c14a8cc03eed220e63832a294/docs/AI-ASSISTED-INTAKE.md) |
+| `03-helper/critical-fit-alcove-agent-evaluation.md` | [3d-solutions-program · 77d59b5a](https://github.com/GeorgePlattDemo/3d-solutions-program/blob/77d59b5aaf8cdc6036258aaccf998ce68fe6ac58/research/critical-fit-alcove-agent-evaluation.md) |
