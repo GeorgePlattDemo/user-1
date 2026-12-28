@@ -77,3 +77,14 @@ test('the intake panel is grouped and the raw JSON stays one click away', () => 
   });
   assert.equal(summary, 'Choose at least one yard. Nothing was sent.');
 });
+
+test('a supplier cost explanation stays with its own answer and an outage has no price', () => {
+  const data = {nodes: [
+    {nodeId:'a',ok:true,answers:[{jobId:'j',status:'SUPPORTABLE',totalUsd:14.21,
+      notes:['service cents=350','parent unit USD=4.7']}],offers:[{packageId:'j',terms:{E01:'included'}}]},
+    {nodeId:'b',ok:false,error:'OFFLINE',answers:[]}
+  ]};
+  const summary = summarizeIntake({data});
+  assert.match(summary,/a: j · SUPPORTABLE · \$14.21 · services \$3.50 · board \$4.70 · extra tags included/);
+  assert.match(summary,/b: No supplier answer · OFFLINE$/);
+});
