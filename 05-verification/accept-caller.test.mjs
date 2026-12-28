@@ -39,6 +39,7 @@ test('the disclosed revision matches the store contract and is not the private m
 test('accept sends the held disclosed revision and rejects a receipt that does not echo it', async (t) => {
   const bodies = [];
   let echo = true;
+  let receiptPrice = 14.31;
   let supplier = 'wrong-yard';
   const server = await start(async (url, init) => {
     const body = JSON.parse(init.body);
@@ -61,7 +62,7 @@ test('accept sends the held disclosed revision and rejects a receipt that does n
     return {
       ok: true, status: 200, json: async () => (echo ? {
         contractVersion: 'store-answer-v1', evaluatedAt: new Date().toISOString(), catalogHash: pin, stockHash: pin, envelopeHash: pin,
-        lines: [{sku:'spf',qty:1,unitPriceUsd:14.31,lineTotalUsd:14.31}],
+        lines: [{sku:'spf',qty:1,unitPriceUsd:receiptPrice,lineTotalUsd:receiptPrice}],
         receiptId: 'R', revisionId: 'r1', jobId: body.package.packageId, physicalRelease: false, offer: body.offer,
         status: 'SUPPORTABLE', priceBasis: 'MODELED', totalUsd: 14.31,
         approvalRevision: body.approvalRevision, previewExpiresAt: body.previewExpiresAt,
@@ -98,6 +99,18 @@ test('accept sends the held disclosed revision and rejects a receipt that does n
   assert.equal(accepted.approvalRevision, preview.disclosedRevisions[0].revision);
   assert.equal(accepted.previewExpiresAt, preview.expiresAt);
   assert.ok(accepted.notes.includes('accepted=true'));
+  receiptPrice = 100;
+  const changed = await (await post(server, '/v1/home-1/fanout', {
+    action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
+  })).json();
+  await confirm(changed);
+  const changedReceipt = await post(server, '/v1/home-1/accept', {
+    offerId: 'offer1', consent: true, token: changed.token, nodeId: 'yard-full',
+    packageId: 'home-1:0', revision: changed.revisions[0].revision,
+  });
+  assert.equal(changedReceipt.status, 409);
+  assert.equal((await changedReceipt.json()).error, 'BINDING_MISMATCH');
+  receiptPrice = 14.31;
   echo = false;
   const second = await (await post(server, '/v1/home-1/fanout', {
     action: 'preview', packageIds: ['home-1:0'], targetNodeIds: ['yard-full'],
@@ -183,7 +196,7 @@ test('HTTP comparison discards malformed, oversized and unavailable supplier res
   const compare = async () => (await fanOutWorkPackage(work,{nodes})).nodes[0];
   assert.equal((await compare()).ok,true);
   for (body of ['null','{','[]',' '.repeat(262145)+body,JSON.stringify({...reply,extra:true}),
-      ...[null,{}, {...answer,totalUsd:-1},{...answer,totalUsd:'14.31'}, {...answer,stockHash:[pin]}]
+      ...[null,{}, {...answer,totalUsd:1}, {...answer,totalUsd:-1},{...answer,totalUsd:'14.31'}, {...answer,stockHash:[pin]}]
         .map(value => JSON.stringify({...reply,answers:[value]}))]) {
     const node = await compare();
     assert.equal(node.ok,false);
