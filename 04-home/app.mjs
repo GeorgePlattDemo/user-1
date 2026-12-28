@@ -20,6 +20,8 @@ import {
 const $ = (id) => document.getElementById(id),
   view = $("view"),
   example = new URLSearchParams(location.search).get("example") === "1",
+  fromSystem = new URLSearchParams(location.search).get("from") === "system",
+  systemHome = "https://system-candidate-production.up.railway.app/",
   key = example ? "stb.sample.home1" : "stb.home1.v1",
   now = () => new Date().toISOString();
 const esc = (x) =>
@@ -68,6 +70,12 @@ try {
     "Browser storage is unavailable or invalid. Saving is disabled to protect existing data.",
   );
 }
+// A returning visit from System resumes the owner record if present, otherwise the fictional example.
+if (fromSystem && !example && location.hash === "#returning" && !saved && !blocked) {
+  location.replace("index.html?example=1&from=system#returning");
+}
+if (fromSystem) $("sample").querySelector(".close-home").href = systemHome;
+
 function save(change, msg, section) {
   try {
     if (blocked || localStorage.getItem(key) !== saved)
@@ -495,7 +503,9 @@ function matrix() {
       </div>
       <div class="panel"><div class="panel-h"><span class="t">Record archive</span><span class="s">dated owner notes</span></div>
         <div class="archive eventlog">${log || '<div class="empty-note">No notes recorded.</div>'}</div>
-        <div class="matrix-caption">Open a note to inspect its project, stage and source.</div>
+        <div class="matrix-caption">Open a note to inspect its project, stage and source.
+          ${fromSystem ? '<br><a href="' + systemHome + 'live/system-build-current.html#my-projects">Earlier saved wood projects (System)</a>' : ''}
+        </div>
       </div>
     </div></div>
     <small>Idea precedes ${trail.join(" → ")}</small>${sillStudy()}<div class="panel"><h2>All ideas</h2>${candidateList()}</div>`;
@@ -633,7 +643,9 @@ function render(section) {
   if (!blocked) tell("");
   if (example) {
     $("sample").innerHTML =
-      '<a class="action" href="04-home/example.html">← Back to intake</a> <a class="close-home" href="index.html">× Close</a>';
+      '<a class="action" href="04-home/example.html' + (fromSystem ? '?from=system' : '') +
+      '">← Back to intake</a> <a class="close-home" href="' +
+      (fromSystem ? systemHome : 'index.html') + '">× Close</a>';
     document.querySelector("#workspace > .tag").textContent =
       "HOME-1 · FICTIONAL EXAMPLE · 128 ALCOVE LN";
     $("import").hidden = true;
@@ -895,7 +907,8 @@ $("resume").querySelector("a").onclick = event => {
   event.preventDefault();
   go("home");
 };
-if ((example && location.hash !== "#new") || location.hash === "#table") page = "table";
+if ((example && location.hash !== "#new") || location.hash === "#table" ||
+    (fromSystem && location.hash === "#returning" && saved && !blocked)) page = "table";
 if (location.hash === "#projects") page = "lib";
 render(example && location.hash === "#new" ? 5 : undefined);
 if (example && location.hash === "#new") $("name").focus();

@@ -38,6 +38,14 @@ jobs:
       - name: npm test
         run: npm test
 
+      - name: Returning User browser journey
+        if: matrix.node == '24'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/stb-browser"
+          "$RUNNER_TEMP/stb-browser/bin/python" -m pip install playwright==1.62.0
+          "$RUNNER_TEMP/stb-browser/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/stb-browser/bin/python" 05-verification/returning-route.py
+
       - name: The server starts without a Store One checkout
         run: |
           set -e

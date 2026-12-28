@@ -370,13 +370,15 @@ if (one("#intake-overlay")) run(() => {
           paint();
         })),
   );
+  const fromSystem = new URLSearchParams(location.search).get("from") === "system";
+  if (fromSystem) one(".ribbon .close-home").href = "https://system-candidate-production.up.railway.app/";
   all("[data-open]").forEach(
     (btn) =>
       (btn.onclick = (e) => {
         e.preventDefault();
         run(() => {
           persist();
-          location.href = "../index.html?example=1#" + btn.dataset.open;
+          location.href = "../index.html?example=1" + (fromSystem ? "&from=system" : "") + "#" + btn.dataset.open;
         });
       }),
   );
