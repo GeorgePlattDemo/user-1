@@ -253,6 +253,84 @@ with sync_playwright() as pw:
         shelf = updated["facts"][-1]
         assert (shelf["key"], shelf["value"], shelf["status"]) == ("Alcove geometry", "66 in", "Estimated")
         assert shelf["ref"] == "Top shelf proposal"
+        # Existing fictional work remains intact when opening Returning User.
+        previous = json.loads(page.evaluate("localStorage.getItem('stb.sample.home1')"))
+        page.goto(origin)
+        click("#returning")
+        page.wait_for_selector("table .grid-cell")
+        extended = export()
+        assert extended["activity"][-len(previous["activity"]):] == previous["activity"]
+        assert extended["facts"] == previous["facts"]
+        assert extended["preferences"] == previous["preferences"]
+        for i, project in enumerate(previous["projects"]):
+            assert extended["projects"][i]["notes"] == project["notes"]
+        assert "Original design" in loc(".archive").inner_text()
+
+        # First visit to the fictional matrix with a separate saved owner record.
+        page.evaluate("localStorage.removeItem('stb.sample.home1')")
+        page.goto(origin)
+        click("#returning")
+        page.wait_for_selector("table .grid-cell")
+        assert loc("#workspace > .tag").inner_text().startswith("HOME-1 · FICTIONAL")
+        assert loc(".sources").is_hidden()
+        assert loc("table .grid-cell").count() == 35
+        assert loc(".archive-link").count() == 8
+        assert loc("#import").is_hidden()
+        fits()
+        left, right = [item.bounding_box() for item in loc(".work > .panel").all()]
+        if width == 390:
+            assert right["y"] >= left["y"] + left["height"]
+        else:
+            assert right["x"] >= left["x"] + left["width"]
+            assert loc(".scroll").evaluate("e => e.clientWidth === e.scrollWidth")
+            assert loc("table").bounding_box()["y"] + loc("table").bounding_box()["height"] <= height
+        demo = export()
+        assert [p["type"] for p in demo["projects"]] == [
+            "Critical fit", "Windows", "Deck", "Patio", "Doors", "Siding", "Roofing"]
+        assert not demo["preferences"]
+        stages = ["Research", "Design", "Quote / Shop", "Purchase", "Fulfillment"]
+        for cell in loc("table .grid-cell").all():
+            project = demo["projects"][int(cell.get_attribute("data-project"))]
+            stage = stages[int(cell.get_attribute("data-stage"))]
+            cell.click()
+            assert loc("#cell-title").inner_text() == project["name"] + " / " + stage
+            click("#dismiss")
+        for link in loc(".archive-link").all():
+            entry = demo["activity"][int(link.get_attribute("data-event"))]
+            assert entry["ref"].startswith("Fictional owner")
+            link.press("Enter")
+            selected = loc(".selected-note")
+            assert entry["note"] in selected.inner_text() and entry["ref"] in selected.inner_text()
+            assert selected.locator("time").get_attribute("datetime") == entry["at"]
+            assert demo["projects"][entry["project"]]["name"] in loc("#cell-title").inner_text()
+            assert stages[entry["stage"]] in loc("#cell-title").inner_text()
+            page.keyboard.press("Escape")
+            assert link.evaluate("el => el === document.activeElement")
+        click('table [data-project="0"][data-stage="1"]')
+        page.fill("#entry", "Keep the pipe accessible")
+        page.fill("#reference", "Owner sketch 2")
+        click("#append")
+        loc(".archive-link").first.click()
+        assert "Keep the pipe accessible" in loc(".selected-note").inner_text()
+        click("#dismiss")
+        loc('.archive-link[data-event="6"]').click()
+        assert "Keep the pipe accessible" not in loc(".selected-note").inner_text()
+        assert "radiator pipe" in loc(".selected-note").inner_text()
+        click("#dismiss")
+        assert "Home record & source intake" in loc("#sample .action").inner_text()
+        click("#sample .action")
+        page.wait_for_selector(".sec-head")
+        assert loc(".sec-head").count() == 6 and loc(".sources a").count() == 4
+        click(".ribbon [data-open=table]")
+        assert loc(".archive-link").count() == 9
+        page.goto(origin)
+        click("#returning")
+        page.wait_for_selector("table .grid-cell")
+        assert len(export()["activity"]) == 9
+        assert "Keep the pipe accessible" in loc(".archive").inner_text()
+        click('#sample a[href="index.html"]')
+        click("#resume a")
+        assert export() == updated
         assert not errors, errors
         print("PASS", width, height)
         page.close()

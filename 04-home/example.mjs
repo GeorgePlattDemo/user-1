@@ -36,7 +36,7 @@ function add(
     at: now(),
   });
 }
-function start() {
+function start(root) {
   const r = blank();
   for (const [
     key,
@@ -94,7 +94,7 @@ function start() {
   ])
     add(r, key, value, source, ref);
   projects.forEach((type, i) => {
-    const el = card(type);
+    const el = root.querySelector(`[data-type="${type}"]`);
     const notes = Object.fromEntries(
       [...details, ...choices[type]].map((k) => [k, ""]),
     );
@@ -119,6 +119,53 @@ function start() {
       name: el.querySelector(".pname").textContent,
     });
   });
+  return check(r);
+}
+// Returning User opens the same fictional record as the intake page.
+// Read the four original project descriptions once without navigating to intake.
+export async function returningExample(previous) {
+  if (previous?.projects.some(p => p.type === "Roofing" &&
+      p.notes["Reference or document"] === "Home-1 example · Roofing")) return previous;
+  let r = previous ? structuredClone(previous) : null;
+  if (!r) {
+    const response = await fetch(new URL("./example.html", import.meta.url));
+    if (!response.ok) throw Error("Example intake unavailable");
+    const source = new DOMParser().parseFromString(await response.text(), "text/html");
+    r = start(source);
+  }
+  const entries = [];
+  function note(project, day, stage, text, ref) {
+    const at = "2026-12-" + day + "T15:00:00.000Z";
+    entries.push({ project, at, stage, note: text, ref: "Fictional owner · " + ref,
+      basis: stage === 1 ? 1 : 0 });
+  }
+  const original = type => r.projects.findIndex(p => p.type === type &&
+    p.notes["Reference or document"] === "Home-1 example · " + type);
+  for (const type of projects) {
+    const id = original(type);
+    if (id < 0) throw Error("Original Home-1 project unavailable");
+    r.projects[id].active = true;
+  }
+  function plan(type, name, question) {
+    const notes = Object.fromEntries(details.map(key => [key, ""]));
+    notes["Open questions"] = question;
+    notes["Reference or document"] = "Home-1 example · " + type;
+    return r.projects.push({ type, name, notes, active: true, at: "2026-12-01T12:00:00.000Z" }) - 1;
+  }
+  const door = plan("Doors", "Pre-hung door refinish", "Will the new finish suit the louvered door?");
+  const siding = plan("Siding", "Siding repair", "Can the existing profile be matched?");
+  const roof = plan("Roofing", "Roof maintenance", "What does the old permit actually cover?");
+  note(roof, 10, 0, "Look for the warranty that goes with the 2016 re-shingle permit.", "Roof file");
+  note(siding, 11, 0, "Photograph the damaged panel and record its profile before comparing replacements.", "West wall");
+  note(door, 12, 0, "Compare spray and brush finishes for the louvers.", "Door finish study");
+  note(original("Patio"), 13, 1, "Sketch the footprint outside the north easement. Check the survey first.", "Site sketch");
+  note(original("Deck"), 14, 0, "Ask a professional to inspect the ledger and flashing. Permit history is incomplete.", "Deck checklist");
+  note(original("Windows"), 15, 0, "Compare insert and full-frame approaches. Keep the trim span separate from the opening.", "Opening study");
+  note(original("Critical fit"), 16, 1, "Leave room for the radiator pipe at the lower left. Verify clearance before sizing shelves.", "Alcove sketch");
+  note(original("Windows"), 17, 2, "Ask whether removal and trim are included. No quote received.", "Questions for installers");
+  // Keep prior design numbers and every existing reference intact.
+  r.activity.unshift(...entries.filter(e => e.stage !== 1 ||
+    !r.activity.some(old => old.project === e.project && old.stage === 1)));
   return check(r);
 }
 function persist() {
@@ -197,9 +244,9 @@ function paint() {
     btn.setAttribute("aria-pressed", String(on));
   });
 }
-run(() => {
+if (one("#intake-overlay")) run(() => {
   stored = localStorage.getItem(key);
-  record = stored ? check(JSON.parse(stored)) : start();
+  record = stored ? check(JSON.parse(stored)) : start(document);
   if (!stored) persist();
   all(".field input").forEach((el) => {
     const k = el.dataset.key;
@@ -302,6 +349,6 @@ run(() => {
   };
   paint();
 });
-window.addEventListener("pageshow", (e) => {
+if (one("#intake-overlay")) window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });

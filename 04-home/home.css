@@ -473,3 +473,42 @@ header nav a {
   .wood-start .action {margin:4px 0;display:block;text-align:center}
   #guest .response {margin-top:0}
 }
+
+#returning {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:18px;border:1px solid #a9bace;border-radius:6px;padding:10px 12px;font-weight:650;color:#104779;text-decoration:none;width:fit-content}
+#returning:hover {background:#eef5fa}
+#returning span {font-size:14px;font-weight:400;color:#405875}
+.matrix-page > .caution, .matrix-page > #notice {display:none}
+.matrix-page > #title {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.matrix-page > .tag, .matrix-page #message:empty {margin:0}
+.matrix-page .work h2 {margin:0}
+.matrix-page .work .panel > p {font-size:14px;margin:6px 0 10px}
+.matrix-page .work .panel {margin-top:4px}
+.matrix-page #sample {margin:4px 0 8px}
+.matrix-page .work > .panel {padding:14px}
+.matrix-page .work .scroll {max-height:72vh}
+.matrix-page .work .archive {max-height:63vh}
+.matrix-page .work :is(td,th) {padding:5px 7px;line-height:1.3}
+.matrix-page .work td:first-child {width:204px}
+.matrix-page .work th small {font-size:13px}
+.matrix-page .work td button {padding:6px;min-height:40px;margin:0}
+.archive .item {position:relative;padding:10px 0}
+.archive-link {color:#114d84;text-align:left;border:none;background:none;padding:0;text-decoration:underline}
+.archive-link::after {content:"";position:absolute;inset:0}
+.archive .item:hover, .archive .item:focus-within {background:#eef8f7}
+.archive article {font-size:14px}
+.archive article p {margin:4px 0}
+.archive article small {font-size:13px}
+.selected-note {background:#e5f4ef;border-left:4px solid #08746c;padding:12px;margin:12px 0}
+@media(min-width:1050px) {
+  main:has(.matrix-page) {margin-top:16px}
+  .matrix-page {display:grid;grid-template-columns:1fr auto;align-items:center}
+  .matrix-page > * {grid-column:1/-1;min-width:0}
+  .matrix-page #sample {grid-column:1}
+  .matrix-page #sample ~ .tools {grid-column:2}
+  .matrix-page .work {grid-template-columns:minmax(0,1fr) 275px}
+}
+@media(max-width:640px) {
+  .matrix-page .work .archive {max-height:none}
+  #returning {font-size:15px;width:100%;justify-content:space-between}
+  .matrix-page #sample .action {width:100%;text-align:center}
+}

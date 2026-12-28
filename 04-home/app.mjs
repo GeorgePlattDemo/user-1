@@ -47,13 +47,24 @@ let record = blank(),
 try {
   saved = localStorage.getItem(key);
   if (saved) record = upgrade(JSON.parse(saved));
-  else if (example) {
+  if (example && location.hash === "#returning") {
+    const { returningExample } = await import("./example.mjs");
+    const next = await returningExample(saved ? record : null);
+    if (next !== record) {
+      if (localStorage.getItem(key) !== saved) throw Error("Example changed in another tab");
+      const json = JSON.stringify(next);
+      localStorage.setItem(key, json);
+      saved = json;
+      record = next;
+    }
+  } else if (example && !saved) {
     location.replace("04-home/example.html");
     blocked = true;
   }
 } catch {
   blocked = true;
   tell(
+    example ? "Home-1 could not be loaded. Reload to try again. Existing records were preserved." :
     "Browser storage is unavailable or invalid. Saving is disabled to protect existing data.",
   );
 }
@@ -348,6 +359,9 @@ function review() {
 }
 const link =
   '<a class="action" href="/#projects" data-library>Open project library</a>';
+const archiveDate = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+});
 function receipt(e, count) {
   const basis = e.basis ? "Design " + e.basis : "No design linked";
   const caution =
@@ -356,7 +370,9 @@ function receipt(e, count) {
       : "";
   return (
     "<article><small>" +
-    esc(e.at) +
+    '<time datetime="' + esc(e.at) + '" title="' + esc(e.at) + '">' +
+    esc(archiveDate.format(new Date(e.at))) +
+    "</time>" +
     " · " +
     esc(basis + caution) +
     "</small><p>" +
@@ -411,8 +427,8 @@ function matrix() {
         "</strong><br><small>" +
         esc(wood ? "Woodwork · " + p.type : p.type) +
         "</small><br>" +
-        esc(p.notes["Open questions"]) + selections +
-        (wood ? "<br>" + link : "") +
+        (example ? "" : esc(p.notes["Open questions"])) + selections +
+        (wood && !example ? "<br>" + link : "") +
         "</td>" +
         stages
           .map(([name], j) => {
@@ -443,28 +459,28 @@ function matrix() {
     if (e.stage === 1) versions.set(e.project, e.basis);
   });
   const log = record.activity
-    .slice()
+    .map((e, index) => ({ e, index }))
     .reverse()
     .map(
-      (e) =>
-        '<div class="item"><strong>' +
+      ({ e, index }) =>
+        '<div class="item"><button class="archive-link" data-event="' + index + '">' +
         esc(record.projects[e.project].name) +
         " · " +
         stages[e.stage][0] +
-        "</strong>" +
+        "</button>" +
         receipt(e, versions.get(e.project) || 0) +
         "</div>",
     )
     .join("");
   return (
-    '<div class="work"><div class="panel"><div class="row"><h2>Home-1 · Project record</h2><button id="new">+ New project</button></div><p>' +
+    '<div class="work"><div class="panel"><div class="row"><h2>Project matrix</h2><button id="new">+ New project</button></div><p>' +
     summary(record).active +
     " active projects · " +
     record.activity.length +
     " activity entries · " +
     record.activity.filter((e) => e.stage === 1).length +
-    " design notes</p>" +
-    '<p>Open any cell to read or add owner notes. Counts show recorded entries only. They never indicate approval, payment or completion.</p><div class="scroll" tabindex="0" aria-label="Project activities, scroll sideways for more"><table><thead><tr><th>Project / trade</th>' +
+    " design notes · Owner notes only</p>" +
+    '<div class="scroll" tabindex="0" aria-label="Project activities, scroll sideways for more"><table><thead><tr><th>Project / trade</th>' +
     stages
       .map(
         ([name], j) =>
@@ -487,10 +503,10 @@ function matrix() {
     (!lines
       ? "<p>Activate a saved candidate below or add a new idea to start a row.</p>"
       : "") +
-    "<p>Scroll across for all five activities. Woodwork ideas stay in this home. No home data is sent.</p><small>Idea precedes " +
+    "<p>Open a cell to inspect a stage or add a note. No approval, purchase or completion is implied.</p><small>Idea precedes " +
     trail.join(" → ") +
     "</small></div>" +
-    '<div class="panel"><h2>Activity archive</h2><p>Newest saved notes first, including inactive projects. Local history can be replaced by import.</p><div class="archive">' +
+    '<div class="panel"><h2>Activity archive</h2><p>Select an entry to inspect its date, source and project.</p><div class="archive">' +
     (log || "No notes recorded.") +
     '</div></div></div>' + sillStudy() + '<div class="panel"><h2>All ideas</h2>' +
     candidateList() +
@@ -498,13 +514,13 @@ function matrix() {
   );
 }
 const windowSessions = new Map();
-function openCell(project, stage) {
+function openCell(project, stage, selected) {
   const p = record.projects[project],
     box = $("cell");
   const [name, reference, hint] = stages[stage];
   const revisions = designs(record, project);
   const prior = record.activity.filter(
-    (e) => e.project === project && e.stage === stage,
+    (e) => e !== selected && e.project === project && e.stage === stage,
   );
   box.innerHTML =
     '<div class="row"><p class="tag">HOME-1 · ' +
@@ -515,10 +531,12 @@ function openCell(project, stage) {
     " / " +
     name +
     "</h2>" +
+    (selected ? '<section class="selected-note"><h3>Saved owner note</h3>' +
+      receipt(selected, revisions.length) + '</section>' : "") +
     evidence(p) +
     "<p>" + esc([p.notes["Required measurements"], p.notes["Open questions"]].filter(Boolean).join(" · ")) + "</p>" +
     (help ? "<aside>STB Helper · " + esc(hint) + "</aside>" : "") +
-    "<p>Owner notes only. No routing, external verification, purchase or stage change.</p>" +
+    "<p>Use fictional notes only. Anyone using this browser profile can read them. Saving a note grants no approval and places no order.</p>" +
     (stage === 1
       ? "<p>Next design note · " + (revisions.length + 1) + "</p>"
       : '<label>Design basis<select id="basis"><option value="0">No linked design</option>' +
@@ -537,7 +555,7 @@ function openCell(project, stage) {
         "</select></label>") +
     input(reference, "reference") +
     '<label>Owner note<textarea id="entry" maxlength="1500"></textarea></label><button id="append" class="primary">Add to record</button><p id="error" role="status"></p>' +
-    "<h3>Previous entries</h3>" +
+    (selected ? "<h3>Other entries in this stage</h3>" : "<h3>Previous entries</h3>") +
     (prior
       .reverse()
       .map((e) => receipt(e, revisions.length))
@@ -576,7 +594,7 @@ function openCell(project, stage) {
     const pilot = document.createElement("section");
     pilot.id = "window-pilot";
     pilot.textContent = "Loading the local window exercise…";
-    box.querySelector("#cell-title").after(pilot);
+    (box.querySelector(".selected-note") || $("cell-title")).after(pilot);
     if (!windowSessions.has(project)) windowSessions.set(project, {});
     import("./window-pilot.mjs")
       .then(({ mount }) => mount(pilot, windowSessions.get(project), p.notes, help))
@@ -616,16 +634,19 @@ function render(section) {
   if (!blocked) tell("");
   if (example) {
     $("sample").innerHTML =
-      '<a class="action" href="04-home/example.html">← Full example intake</a> <a href="index.html">Leave example</a>';
-    document.querySelector(".tag").textContent =
-      "USER-1 · FICTIONAL EXAMPLE · 128 ALCOVE LN, GREENSBORO, NC 27405";
+      '<a class="action" href="04-home/example.html">← Home record &amp; source intake</a> <a href="index.html">Leave example</a>';
+    document.querySelector("#workspace > .tag").textContent =
+      "HOME-1 · FICTIONAL EXAMPLE · 128 ALCOVE LN";
     $("import").hidden = true;
     $("export").textContent = "Export example";
   }
+  $("workspace").classList.toggle("matrix-page", page === "table");
+  $("export").title = "Full exports contain private information. Store your copy securely outside repositories.";
   $("why").hidden = page !== "home";
   $("intro").hidden = example || page !== "home";
   document.querySelector(".sources").hidden = page !== "home";
-  if (!example) $("start").textContent = saved ? "Continue my home record" : "Start my home record";
+  if (!example) $("start").textContent = page === "table" ? "← Home record & source intake" :
+    saved ? "Continue my home record" : "Start my home record";
   $("title").textContent = {
     home: saved ? "My home record" : "One home record, many projects",
     table: "My projects",
@@ -736,6 +757,10 @@ view.addEventListener("click", (e) => {
       value: amend ? "31 in" : "30 in", date: amend ? "2026-05-02" : "2026-04-18",
       status: amend || latest(r, "Finished sill height")?.value ? "Conflicting" : "Reported", at: now() });
   }, "Review the shared sill reference in both rows.");
+  if (d.event != null) {
+    const entry = record.activity[Number(d.event)];
+    return openCell(entry.project, entry.stage, entry);
+  }
   if (d.stage != null) return openCell(Number(d.project), Number(d.stage));
   if (d.edit != null) return edit(section, Number(d.edit));
   if (d.share != null) return preference(section, Number(d.share));
@@ -835,7 +860,7 @@ function begin(route) {
   $("value").closest(".panel").scrollIntoView({ block: "start" });
 }
 $("start").onclick = () => {
-  if (page !== "home") go("home");
+  if (page !== "home") return go("home");
   const sources = document.querySelector(".sources");
   sources.querySelector("a").focus();
   sources.scrollIntoView();
@@ -862,3 +887,4 @@ render(example && location.hash === "#new" ? 5 : undefined);
 if (example && location.hash === "#new") $("name").focus();
 
 begin(location.hash.slice(1));
+if (example && location.hash === "#returning") window.scrollTo(0, 0);
