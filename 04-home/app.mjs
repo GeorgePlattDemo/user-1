@@ -1,5 +1,5 @@
 import "./intake-live.mjs";
-import { stages, designs, upgrade } from "./model.mjs";
+import { stages, designs, upgrade, woodBuildTypes, checkWoodBuild, appendWoodBuild } from "./model.mjs";
 import {
   blank,
   check,
@@ -21,6 +21,7 @@ const $ = (id) => document.getElementById(id),
   view = $("view"),
   params = new URLSearchParams(location.search),
   resume = location.hash === "#resume",
+  attaching = location.hash === "#attach-build",
   returning = resume || location.hash === "#returning",
   fromSystem = new URLSearchParams(location.search).get("from") === "system",
   systemHome = "https://system-candidate-production.up.railway.app/",
@@ -125,7 +126,7 @@ function save(change, msg, section) {
   }
 }
 window.addEventListener("beforeunload", (e) => {
-  if (dirty || ($("cell").open && (val("entry") || val("reference")))) {
+  if (dirty || ($("cell").open && ($("entry")?.value || $("reference")?.value))) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -414,7 +415,10 @@ function receipt(e, count) {
     esc(e.note) +
     "</p><small>" +
     esc(e.ref) +
-    "</small></article>"
+    "</small>" +
+    (e.woodBuild ? '<details><summary>Inspect saved woodworking version</summary><p>Historical evidence only. Check current availability, capability and price in Scan-to-Build before proceeding. No order or physical release.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' +
+      esc(JSON.stringify(e.woodBuild, null, 2)) + '</pre></details>' : "") +
+    "</article>"
   );
 }
 const sillRef = "Home-1 · dining room W-002 · sill study";
@@ -1011,4 +1015,52 @@ document.querySelector(".sources").onclick = event => {
     openCell(Number(context.project), Number(context.stage),
       item?.project === Number(context.project) && item.stage === Number(context.stage) ? item : undefined);
   }
+}
+
+// A new tab receives only an owner-selected build. Do not seed or replace the home.
+if (attaching && !example) {
+  const opener = window.opener;
+  const origin = new URL(systemHome).origin;
+  const box = $("cell");
+  box.innerHTML = '<div class="row"><h2 id="cell-title">Save a woodworking version</h2><button id="cancel-build">Cancel</button></div><p id="build-preview" role="status">Waiting for the selected Scan-to-Build version…</p><div id="build-choice"></div>';
+  box.showModal();
+  const cancel = () => { box.close(); window.removeEventListener("message", receive); };
+  $("cancel-build").onclick = cancel;
+  box.oncancel = cancel;
+  function receive(event) {
+    if (event.origin !== origin || event.source !== opener || event.data?.type !== "STB_HOME_BUILD") return;
+    window.removeEventListener("message", receive);
+    window.opener = null;
+    try {
+      const build = structuredClone(checkWoodBuild(event.data.build));
+      const type = woodBuildTypes[build.tile];
+      const name = build.tile === "registered-components" ? "Registered component work" : type;
+      $("build-preview").textContent = type + " · " + build.revision.definitionRevisionId +
+        (build.answer ? " · Store response retained as history" : " · No current Store response") +
+        ". Your private local record, separate from fictional Home-1. Use fictional inputs in this demo. Saving is not a purchase or an instruction to a machine.";
+      $("build-choice").innerHTML = '<label>Attach to<select id="build-target"><option value="new">New home project</option>' +
+        record.projects.flatMap((p,i) => p.type === type ? ['<option value="' + i + '">' + esc(p.name) + '</option>'] : []).join("") +
+        '</select></label><label>New project name<input id="build-name" maxlength="1500" value="' + esc(name) +
+        '"></label><details><summary>Inspect exactly what will be saved</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">' +
+        esc(JSON.stringify(build,null,2)) + '</pre></details><button class="primary" id="save-build">Save version to my home record</button><p id="build-error" role="status"></p>';
+      $("build-target").onchange = () => $("build-name").disabled = $("build-target").value !== "new";
+      $("save-build").onclick = () => {
+        const target = $("build-target").value === "new" ? null : Number($("build-target").value);
+        const title = $("build-name").value.trim();
+        if (target === null && !title) { $("build-error").textContent = "Enter a project name."; return; }
+        const before = record;
+        let project;
+        page = "table";
+        save(r => { project = appendWoodBuild(r,build,target,title,now()); }, "Woodworking version saved in your private home record.");
+        if (record === before) { $("build-error").textContent = $("message").textContent; return; }
+        box.close();
+        history.replaceState(null,"","#table");
+        openCell(project,1,record.activity.at(-1));
+      };
+    } catch (e) { $("build-preview").textContent = e.message; }
+  }
+  if (opener && !blocked) {
+    window.addEventListener("message", receive);
+    opener.postMessage({type:"STB_HOME_BUILD_READY"}, origin);
+  } else $("build-preview").textContent = "No valid source tab or writable record. Return to Scan-to-Build and choose Save this version again.";
 }
