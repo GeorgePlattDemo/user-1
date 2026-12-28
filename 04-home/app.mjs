@@ -1,4 +1,4 @@
-import { mountIntake } from "./intake-live.mjs";
+import "./intake-live.mjs";
 import { stages, designs, upgrade } from "./model.mjs";
 import {
   blank,
@@ -196,6 +196,7 @@ function edit(section, j) {
     '<div class="panel"><h3>' +
     k +
     "</h3>" +
+    input("Save this fact under", "destination", fields.flatMap(([, , keys]) => keys)) +
     hist
       .map(
         (f) =>
@@ -211,24 +212,42 @@ function edit(section, j) {
       k === "Funding preference" ? ["", ...funding] : null,
     ) +
     input("Source", "source", sources) +
+    input("Document type if applicable", "documentType") +
+    input("Units if applicable", "units") +
+    input("Room, opening or reference surface", "location") +
     input("Source date", "date", null, "date") +
     input("Document or evidence reference", "ref") +
     input("Status", "status", statuses) +
-    '</div><p>Owner checked requires a source date and reference. A new entry retains all earlier values.</p><button class="primary" id="saveFact">Save entry</button></div>';
+    '</div><p>Enter an extracted fact only. No document is uploaded or parsed. For unlisted formats choose Other authorized report and include the document type. Units stay with the value and location stays with the reference. Local statuses do not certify field verification. Owner checked requires a source date and reference. A new entry retains all earlier values.</p><button class="primary" id="saveFact">Save entry</button></div>';
+  $("destination").value = k;
+  $("destination").onchange = () => {
+    const target = val("destination");
+    if (dirty && !confirm("Switch fields and discard unsaved edits?")) {
+      $("destination").value = k;
+      return;
+    }
+    const i = fields.findIndex(([, , keys]) => keys.includes(target));
+    dirty = false;
+    render(i);
+    edit(view.querySelector("details[open]"), fields[i][2].indexOf(target));
+  };
   $("saveFact").onclick = () => {
     const f = {
       key: k,
-      value: val("value"),
+      value: [val("value"), val("value") && val("units")].filter(Boolean).join(" "),
       source: val("source"),
-      ref: val("ref"),
+      ref: [val("documentType"), val("ref"), val("location")].filter(Boolean).join(" · "),
       status: val("status"),
       date: val("date"),
       at: now(),
     };
     if (f.status === "Unknown" ? f.value : !f.value)
       return tell("Supply a value or choose Unknown and clear the value.");
-    if (f.status === "Owner checked" && (!f.ref || !f.date))
+    if (f.status === "Owner checked" && (!val("ref") || !f.date))
       return tell("Add a reference and date for your check.");
+    if (f.status !== "Conflicting" && hist.at(-1)?.value && hist.at(-1).value !== f.value &&
+        !confirm("This differs from the previous entry. Save both with status " + f.status +
+          "? Cancel to select Conflicting or check the reference.")) return;
     save(
       (r) => r.facts.push(f),
       "Entry saved. Earlier values remain in Review.",
@@ -341,6 +360,23 @@ function receipt(e, count) {
     "</small></article>"
   );
 }
+const sillRef = "Home-1 · dining room W-002 · sill study";
+function sillStudy() {
+  if (!example) return "";
+  const facts = record.facts.filter(f => f.key === "Finished sill height" && f.ref === sillRef);
+  const seat = facts.length && record.projects.some(p => p.notes["Reference or document"] === sillRef);
+  return '<div class="panel"><h2>One sill, two uses</h2>' +
+    '<p>Fictional owner notes only. Both projects read one reference. No verified geometry or link to the separate window exercise.</p>' +
+    (!seat ? '<button data-study="start">Add a window seat idea and reported dining sill height · 30 in · 2026-04-18</button>' :
+      (facts.length === 1 ? '<button data-study="amend">Record conflicting sill measurement · 31 in · 2026-05-02</button>' :
+        '<p class="caution">Review both measurements before using either project design.</p>')) + '</div>';
+}
+function evidence(p) {
+  if (!example || ![p.notes["Opening reference"], p.notes["Reference or document"]].includes(sillRef)) return "";
+  return '<p>Referenced note · check before use</p>' + record.facts
+    .filter(f => f.key === "Finished sill height" && f.ref === sillRef)
+    .map(f => "<p>" + esc([f.ref, f.value, f.date, f.source, f.status].join(" · ")) + "</p>").join("");
+}
 function matrix() {
   const counts = new Map();
   for (const e of record.activity) {
@@ -349,13 +385,16 @@ function matrix() {
   }
   const lines = record.projects
     .map((p, id) => {
+      const selections = ["Funding", ...(choices[p.type] || [])]
+        .filter(k => p.notes[k] && p.notes[k] !== sillRef)
+        .map(k => "<br>" + esc(k + " · " + p.notes[k])).join("") + evidence(p);
       if (!p.active)
         return example
           ? "<tr><td><strong>" +
               esc(p.name) +
               "</strong><br><small>" +
-              esc(p.type) +
-              ' · Candidate</small></td><td><button data-toggle="' +
+              esc(library.includes(p.type) ? "Woodwork · " + p.type : p.type) +
+              ' · Candidate</small>' + selections + '</td><td><button data-toggle="' +
               id +
               '">Activate</button></td><td>—</td><td>—</td><td>—</td><td>—</td></tr>'
           : "";
@@ -366,7 +405,7 @@ function matrix() {
         "</strong><br><small>" +
         esc(wood ? "Woodwork · " + p.type : p.type) +
         "</small><br>" +
-        esc(p.notes["Open questions"]) +
+        esc(p.notes["Open questions"]) + selections +
         (wood ? "<br>" + link : "") +
         "</td>" +
         stages
@@ -412,14 +451,14 @@ function matrix() {
     )
     .join("");
   return (
-    '<div class="panel"><div class="row"><h2>Home-1 · Project record</h2><button id="new">+ New project</button></div><p>' +
+    '<div class="work"><div class="panel"><div class="row"><h2>Home-1 · Project record</h2><button id="new">+ New project</button></div><p>' +
     summary(record).active +
     " active projects · " +
     record.activity.length +
     " activity entries · " +
     record.activity.filter((e) => e.stage === 1).length +
     " design notes</p>" +
-    '<p>Open any cell to read or add owner notes. Counts show recorded entries only. They never indicate approval, payment or completion.</p><div class="scroll"><table><thead><tr><th>Project / trade</th>' +
+    '<p>Open any cell to read or add owner notes. Counts show recorded entries only. They never indicate approval, payment or completion.</p><div class="scroll" tabindex="0" aria-label="Project activities, scroll sideways for more"><table><thead><tr><th>Project / trade</th>' +
     stages
       .map(
         ([name], j) =>
@@ -442,12 +481,12 @@ function matrix() {
     (!lines
       ? "<p>Activate a saved candidate below or add a new idea to start a row.</p>"
       : "") +
-    "<p>Woodwork ideas stay in this home. No home data is sent.</p><small>Idea precedes " +
+    "<p>Scroll across for all five activities. Woodwork ideas stay in this home. No home data is sent.</p><small>Idea precedes " +
     trail.join(" → ") +
     "</small></div>" +
     '<div class="panel"><h2>Activity archive</h2><p>Newest saved notes first, including inactive projects. Local history can be replaced by import.</p><div class="archive">' +
     (log || "No notes recorded.") +
-    '</div></div><div class="panel"><h2>All ideas</h2>' +
+    '</div></div></div>' + sillStudy() + '<div class="panel"><h2>All ideas</h2>' +
     candidateList() +
     "</div>"
   );
@@ -470,6 +509,8 @@ function openCell(project, stage) {
     " / " +
     name +
     "</h2>" +
+    evidence(p) +
+    "<p>" + esc([p.notes["Required measurements"], p.notes["Open questions"]].filter(Boolean).join(" · ")) + "</p>" +
     (help ? "<aside>STB Helper · " + esc(hint) + "</aside>" : "") +
     "<p>Owner notes only. No routing, external verification, purchase or stage change.</p>" +
     (stage === 1
@@ -525,7 +566,7 @@ function openCell(project, stage) {
     if (before !== record) box.close();
     else $("error").textContent = $("message").textContent;
   };
-  if (example && project === 1 && p.type === "Windows" && [1, 2].includes(stage)) {
+  if (example && record.projects.findIndex(row => row.type === "Windows") === project && p.type === "Windows" && [1, 2].includes(stage)) {
     const pilot = document.createElement("section");
     pilot.id = "window-pilot";
     pilot.textContent = "Loading the local window exercise…";
@@ -538,6 +579,8 @@ function openCell(project, stage) {
       });
   }
   box.showModal();
+  box.scrollTop = 0;
+  $("dismiss").focus();
 }
 function catalogue() {
   return (
@@ -573,8 +616,12 @@ function render(section) {
     $("import").hidden = true;
     $("export").textContent = "Export example";
   }
+  $("why").hidden = page !== "home";
+  $("intro").hidden = example || page !== "home" || !!saved;
+  document.querySelector(".sources").hidden = page !== "home";
+  if (!example) $("start").textContent = saved ? "Continue my home record" : "Start my home record";
   $("title").textContent = {
-    home: "Build your home record",
+    home: saved ? "My home record" : "One home record, many projects",
     table: "My projects",
     lib: "Project library",
   }[page];
@@ -630,8 +677,8 @@ function render(section) {
   }
   guide();
 }
-view.oninput = () => {
-  dirty = true;
+view.oninput = (event) => {
+  if (event.target.id !== "destination") dirty = true;
 };
 view.addEventListener(
   "click",
@@ -666,6 +713,23 @@ view.addEventListener("click", (e) => {
     render(i);
   }
   const section = view.querySelector("details[open]");
+  if (d.study) return save((r) => {
+    const amend = d.study === "amend";
+    if (!amend) {
+      const windows = r.projects.find(p => p.type === "Windows");
+      if (latest(r, "Finished sill height")?.value &&
+          !confirm("Keep the earlier sill entry and flag the new sample for review?")) throw Error("Sill example cancelled.");
+      if (windows.notes["Opening reference"]) throw Error("Existing opening reference retained.");
+      windows.notes["Opening reference"] = sillRef;
+      const notes = Object.fromEntries(details.map(k => [k, ""]));
+      notes["Reference or document"] = sillRef;
+      notes["Open questions"] = "Check finished sill clearance.";
+      r.projects.push({ type: "Space utilization", name: "Dining window seat", notes, active: false, at: now() });
+    }
+    r.facts.push({ key: "Finished sill height", ref: sillRef, source: "Owner entry",
+      value: amend ? "31 in" : "30 in", date: amend ? "2026-05-02" : "2026-04-18",
+      status: amend || latest(r, "Finished sill height")?.value ? "Conflicting" : "Reported", at: now() });
+  }, "Review the shared sill reference in both rows.");
   if (d.stage != null) return openCell(Number(d.project), Number(d.stage));
   if (d.edit != null) return edit(section, Number(d.edit));
   if (d.share != null) return preference(section, Number(d.share));
@@ -729,15 +793,40 @@ document.addEventListener("click", event => {
   event.preventDefault();
   go("lib");
 });
-const live = document.getElementById("live-intake");
-if (live) mountIntake(live);
-fetch("/v1/home-1/helper/baseline")
-  .then((response) => (response.ok ? response.json() : null))
-  .then((baseline) => {
-    if (baseline?.digest) document.documentElement.dataset.helperBaseline = baseline.digest;
-  })
-  .catch(() => {});
+const routes = {
+  public: ["Parcel ID", "Assessor"],
+  document: ["Inspection history", "Inspection"],
+  measure: ["Room dimensions", "Owner entry"],
+  idea: ["What would you change?", "Owner entry"],
+};
+function begin(route) {
+  if (!Object.hasOwn(routes, route)) return;
+  if (dirty && !confirm("Discard unsaved changes?")) return;
+  dirty = false;
+  page = "home";
+  const [key, source] = routes[route];
+  const i = fields.findIndex(([, , keys]) => keys.includes(key));
+  render(i);
+  edit(view.querySelector("details[open]"), fields[i][2].indexOf(key));
+  $("source").value = source;
+  if (route === "document") $("documentType").focus();
+}
+$("start").onclick = () => {
+  if (page !== "home") go("home");
+  const sources = document.querySelector(".sources");
+  sources.querySelector("a").focus();
+  sources.scrollIntoView();
+};
+document.querySelector(".sources").onclick = event => {
+  const a = event.target.closest("a");
+  if (a) {
+    event.preventDefault();
+    begin(a.hash.slice(1));
+  }
+};
 if (example && location.hash !== "#new") page = "table";
 if (location.hash === "#projects") page = "lib";
 render(example && location.hash === "#new" ? 5 : undefined);
 if (example && location.hash === "#new") $("name").focus();
+
+begin(location.hash.slice(1));

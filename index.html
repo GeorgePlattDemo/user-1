@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Home-1 · Scan-to-Build</title>
+    <link rel="stylesheet" href="04-home/example.css" />
     <link rel="stylesheet" href="04-home/home.css" />
   </head>
   <body>
@@ -13,23 +14,35 @@
         <button id="home">My home</button><button id="table">My projects</button
         ><button id="lib">Project library</button
         ><button id="helper" aria-pressed="false">Show STB Helper</button>
-        <a href="04-home/guest.html">Guest play</a>
+
       </nav>
     </header>
     <main>
-      <p class="tag">HOME-1 &nbsp; / &nbsp; LOCAL STUDY</p>
-      <p id="sample">
-        <a class="action" href="04-home/example.html"
-          >Explore the full Home-1 example →</a
-        >
-        <small>Separate fictional property · four project ideas</small>
-      </p>
+      <p class="tag">USER-1 &nbsp; / &nbsp; HOME AS A TWIN</p>
       <h1 id="title">Build your home record</h1>
-      <p id="notice">
-        Use fictional data. Saved on this browser profile, unencrypted. Anyone
-        using this profile can read it. Export before clearing site data. No
-        external sharing or live AI.
-      </p>
+      <div id="intro">
+        <p>Measure a window once. Keep the source for a replacement today and a window seat later. Change suppliers without starting over.</p>
+        <div class="cycle" aria-label="How information returns to you">
+          <div><small>01 · Your home</small>Keep rooms, measurements &amp; sources</div>
+          <div><small>02 · Your projects</small><span class="mini"><span>Windows</span><span>Shelves</span></span></div>
+          <div><small>03 · Your decision</small>Choose what to send and to whom</div>
+          <div><small>04 · Suppliers</small>Compare separate answers</div>
+          <span>↶ &nbsp; Keep the answer with your home for the next project</span>
+        </div>
+      </div>
+      <div id="sample" class="tools">
+        <button class="primary" id="start">Start my home record</button>
+        <a href="04-home/example.html">Explore a fictional home</a>
+        <a href="04-home/guest.html">Explore a project first</a>
+      </div>
+      <p class="caution">Your home record is yours to keep and reuse. A supplier may need the work you want done, not everything you know about your house. Review exactly what will be sent, to whom, and why. Keep a backup of your record.</p>
+      <p id="notice">Fictional data only. Anyone using this browser profile can read its unencrypted storage. Export before clearing site data. Full exports include private information. Keep them secure outside repositories. Import may replace your local record. Local preferences grant no access. Revoking one cannot recall information already sent.</p>
+      <details id="why">
+        <summary>Why a persistent home record?</summary>
+        <p>Capture a fact, check its source, choose the work and retain the outcome. The record can support quotes, maintenance, warranties, insurance, rebate and lender requests. Proof exports, finance, escrow and eligibility checks are illustrative only.</p>
+        <p>Japan's Ministry of Land, Infrastructure, Transport and Tourism published its <a href="https://www.mlit.go.jp/jutakukentiku/build/content/002052880.pdf" rel="noreferrer">Building Lifecycle Digital Transformation Strategy</a> on December 25, 2026. Pages 5–8 explore persistent building information, data provenance and traceability, appropriate access, wider access to technical capability, and retained professional authority for safety and conformity. Home as a Twin is an opportunity to investigate related principles in a homeowner-controlled setting.</p>
+        <p>Independent policy direction only. It establishes no certification, endorsement, equivalent implementation or proof of viability. See <a href="https://github.com/GeorgePlattDemo/3d-solutions-program/blob/main/docs/DEFINITIONS.md" rel="noreferrer">Program Definitions 2.0</a> for the research framework.</p>
+      </details>
       <div class="tools">
         <button id="export">Export full record</button
         ><button id="import">Import a copy</button
@@ -37,8 +50,14 @@
       </div>
       <p role="status" id="message"></p>
       <aside id="guide" hidden></aside>
+      <div class="sources">
+        <a href="#public">Public records<small>Assessor, deed, parcel, permits or GIS. Enter a reference manually. A match proves neither authority nor dimensions.</small></a>
+        <a href="#document">Documents you hold<small>Extract a fact from an inspection, appraisal, survey, closing file, disclosure, plan, cut list, warranty, invoice or utility statement.</small></a>
+        <a href="#measure">Trade tools &amp; capture<small>Enter measurements or authorized report details. Home-1 offers three samples. Live retrieval and file parsing are proposed.</small></a>
+        <a href="#idea">Your knowledge<small>Start with a room, observation or question. Keep constraints private. Scope, funding and dimensions can wait.</small></a>
+      </div>
       <div id="view"></div>
-      <section id="live-intake" class="panel"></section>
+      <details class="specimen"><summary>Inspect the technical demonstration · Greensboro</summary><section id="live-intake"></section></details>
       <dialog id="cell" aria-labelledby="cell-title"></dialog>
       <footer>
         <p>

@@ -414,3 +414,36 @@ header nav a {
 @media print {
   #guest .refusal, #guest #consequence, #guest #helper { break-inside: avoid; border: 1px solid #000; }
 }
+[hidden] {display:none!important}
+#sample {margin:16px 0;gap:18px}
+#sample a {color:#104779}
+#sample .action, #dismiss {color:white;background:#102e54}
+#notice {font-size:14px}
+#cell > .row:first-child {position:sticky;top:0;background:white;z-index:2;padding:6px;justify-content:space-between}
+#cell {scroll-padding-top:85px}
+.work > .panel {min-width:0}
+.work .scroll {max-height:66vh}
+.work table {display:table;min-width:760px}
+.work td:first-child {width:210px}
+.work tr:first-child td {background:#eef8f7}
+.work th {position:sticky;top:0;z-index:1}
+.work .archive {max-height:58vh;overflow:auto}
+@media(min-width:1050px){
+  .work {display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:12px}
+}
+@media(max-width:640px){
+  header {padding:10px 4%}
+  header nav {gap:6px}
+  header nav button,header nav a {font-size:14px;padding:6px 8px}
+  main {margin:16px auto}
+  #sample {gap:10px}
+  #sample button {width:100%}
+  .work td:first-child,.work th:first-child {position:sticky;left:0;background:#eef3f7;max-width:139px;width:139px}
+  .work th:first-child {z-index:2}
+}
+.work td:not(:first-child) > button {position:sticky;top:96px}
+.work .scroll {scroll-padding-top:96px}
+.work td:first-child {z-index:1}
+.work th {z-index:2}
+.work th:first-child {z-index:3}
+#sample a:not(.action) {padding:8px 0}

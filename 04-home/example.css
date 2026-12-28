@@ -218,3 +218,55 @@ body{margin:0;background:var(--ik-paper);overflow-wrap:anywhere}
   #intake-overlay .proj, #intake-overlay .field, #intake-overlay .finding { break-inside: avoid; }
 }
 
+.sources a:focus-visible {outline:3px solid #075b53;outline-offset:3px}
+.cycle, .sources, .boundary {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+  gap:10px;
+  margin:16px 0;
+}
+.cycle div, .sources a, .boundary article {
+  padding:14px;
+  border-radius:6px;
+  background:white;
+  color:#102e54;
+  border:1px solid #c7d6e5;
+  font-weight:600;
+}
+.cycle div {background:#102e54;color:white;border:none}
+.cycle div:first-child {background:#07685e}
+.cycle small, .sources small {display:block;font-size:14px;font-weight:400}
+.cycle small {color:#bfe9ea}
+.cycle > span:not(.mini) {grid-column:1/-1;background:#e0f1ef;color:#075b53;text-align:center;padding:7px}
+.sources a {text-decoration:none;border-top:4px solid #08746c}
+.sources a:hover {border-color:#08746c}
+.sources small {margin-top:6px;color:#43566e}
+.caution {border-left:4px solid #ac5c09;background:#fff3dd;padding:12px;color:#563516}
+.segment, .specimen {margin:18px 0;padding:16px;background:white;border:1px solid #c7d6e5;border-radius:6px}
+.segment summary, .specimen summary {cursor:pointer;color:#102e54}
+.segment summary::before {content:"+"}
+.segment[open] summary::before {content:"−"}
+#intake-overlay .mast h1 {font-size:clamp(26px,4vw,38px);color:#102e54}
+#intake-overlay .portal .pwhat {font-size:15px}
+#live-intake {overflow-wrap:anywhere;color:#102e54}
+#live-intake :is(input,select,button,fieldset) {min-width:0;max-width:100%;box-sizing:border-box}
+#live-intake button:disabled {opacity:.6;cursor:default}
+#live-intake .boundary article {font-weight:400;min-width:0}
+.boundary article:last-child {border-top:4px solid #08746c}
+.boundary dd {margin:0 0 8px;white-space:pre-wrap}
+.boundary dt {font-weight:600}
+.ribbon :focus-visible {outline:3px solid white}
+@media(max-width:640px){
+  .cycle,.sources {grid-template-columns:repeat(2,minmax(0,1fr));font-size:14px}
+  .cycle div,.sources a {padding:9px}
+  .segment,.specimen {padding:10px}
+  #intake-overlay .proj-top .right {flex-wrap:wrap;margin-left:0}
+}
+.mini {display:grid;font-size:13px;color:white}
+.mini span {display:flex;align-items:center;justify-content:space-between}
+.mini span::after {content:"";width:43%;height:9px;background:repeating-linear-gradient(to right,#9ddcd2 0 16%,transparent 16% 20%)}
+@media(min-width:950px) {
+  .cycle,.sources {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cycle div + div {position:relative}
+  .cycle div + div::before {content:"›";position:absolute;left:-12px;top:25%;font-size:22px;color:#07685e}
+}

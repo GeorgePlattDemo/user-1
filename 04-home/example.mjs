@@ -12,21 +12,10 @@ const key = "stb.sample.home1",
   one = (s) => document.querySelector(s),
   now = () => new Date().toISOString();
 const projects = ["Critical fit", "Windows", "Deck", "Patio"];
-const pickKeys = [
-  "Funding",
-  "Finish, joinery and clearance",
-  "Insert or full frame",
-  "Frame material",
-  "Funding",
-  "Ledger repair, free-standing or replacement",
-  "Dimensions and surface",
-];
-const inputKeys = [
-  "Known issues",
-  "What would you change?",
-  "Why does it matter?",
-  "Private budget ceiling (USD)",
-];
+const card = (type) => one(`[data-type="${type}"]`);
+const projectOf = (el) => record.projects.find(
+  (p) => p.type === el.closest(".proj").dataset.type,
+);
 let stored, record;
 function add(
   r,
@@ -35,13 +24,14 @@ function add(
   source = "Owner entry",
   ref = "Home-1 example",
   status = "Reported",
+  date = "",
 ) {
   r.facts.push({
     key,
     value,
     source,
     ref,
-    date: "",
+    date,
     status: value ? status : "Unknown",
     at: now(),
   });
@@ -104,7 +94,7 @@ function start() {
   ])
     add(r, key, value, source, ref);
   projects.forEach((type, i) => {
-    const el = all(".proj")[i];
+    const el = card(type);
     const notes = Object.fromEntries(
       [...details, ...choices[type]].map((k) => [k, ""]),
     );
@@ -153,15 +143,12 @@ function run(fn) {
     stop(e);
   }
 }
-const samples = [
-  ["Roof area and pitch", "≈ 24.5 squares · 6:12 pitch", "EagleView report"],
-  ["Window openings", "14 openings · sizes captured", "Hover report"],
-  [
-    "Alcove geometry",
-    "Alcove captured · sample geometry",
-    "Scan-to-Build capture",
-  ],
-];
+const samples = {
+  roof: ["Roof area and pitch", "≈ 24.5 squares · 6:12 pitch", "EagleView report"],
+  facade: ["Window openings", "14 openings · individual sizes unknown", "Hover report"],
+  interior: ["Alcove geometry", "Living room alcove · width 45.5 in", "Scan-to-Build capture"],
+};
+const sampleDate = "2026-04-18";
 function paint() {
   const active = record.projects.filter((p) => p.active).length;
   one("#eventStat").textContent =
@@ -170,28 +157,38 @@ function paint() {
     (record.projects.length - active) +
     " candidates · Home-1";
   let count = 0;
-  all("[data-report]").forEach((btn, i) => {
-    const f = latest(record, samples[i][0]);
-    if (!f?.value) return;
+  for (const type of projects) {
+    const badge = card(type).querySelector(".stage");
+    badge.textContent = projectOf(badge).active ? "Active" : "Candidate";
+  }
+  all("[data-report]").forEach((btn) => {
+    const id = btn.dataset.report;
+    const [key, value, source] = samples[id];
+    const ref = "Home-1 sample · " + id;
+    btn.closest(".portal").querySelector(".pwhat").textContent =
+      [value, sampleDate, ref, "Estimated"].join(" · ");
+    const f = record.facts.findLast((item) => item.key === key && item.source === source &&
+      [ref, "Simulated Home-1 report"].includes(item.ref) && item.value);
+    if (!f) return;
     count++;
     btn.disabled = true;
     btn.classList.add("linked");
     btn.textContent = "✓ Sample added";
-    const box = one("#f-" + btn.dataset.report);
-    box.querySelector(".val").textContent = f.value;
+    const box = one("#f-" + id);
+    box.querySelector(".val").textContent = [f.value, f.ref, f.date || "Date unknown", f.status].join(" · ");
     box.querySelector(".val").classList.remove("empty");
     box.querySelector(".tag").textContent = "Illustrative report";
     box.classList.replace("connect", "auto");
+    if (id === "roof") return;
+    const badge = card(id === "facade" ? "Windows" : "Critical fit").querySelector(".cval");
+    badge.textContent = "Sample recorded · " + (latest(record, key) !== f
+      ? "review later entries in My home"
+      : id === "facade" ? "verify individual sizes" : "verify width, depth and height");
   });
-  const auto = 46 + count * 7;
-  one("#pct").textContent =
-    "Illustrative baseline coverage · " +
-    auto +
-    "% auto-filled · " +
-    (68 - auto) +
-    "% connectable · 32% owner-entered";
-  one(".bar .a").style.width = auto + "%";
-  one(".bar .c").style.width = 68 - auto + "%";
+  // Keep the illustrated 46–67% range. Each report occupies seven points.
+  one("#pct").textContent = count + " of 3 samples recorded · Illustrative allocation only · " +
+    (46 + count * 7) + "% example sources · " + (3 - count) * 7 +
+    "% available samples · 33% owner input. Coverage does not establish accuracy.";
   all(".perm").forEach((btn, i) => {
     const on =
       record.preferences.findLast((p) => p.channel === channels[i])?.enabled ||
@@ -204,8 +201,8 @@ run(() => {
   stored = localStorage.getItem(key);
   record = stored ? check(JSON.parse(stored)) : start();
   if (!stored) persist();
-  all(".field input").forEach((el, i) => {
-    const k = inputKeys[i];
+  all(".field input").forEach((el) => {
+    const k = el.dataset.key;
     el.maxLength = 1500;
     el.setAttribute("aria-label", k);
     el.value = latest(record, k)?.value || "";
@@ -215,16 +212,14 @@ run(() => {
         persist();
       });
   });
-  all(".pick").forEach((el, i) => {
-    const id = all(".proj").indexOf(el.closest(".proj")),
-      p = record.projects[id],
-      k = pickKeys[i];
+  all(".pick").forEach((el) => {
+    const p = projectOf(el), id = record.projects.indexOf(p), k = el.dataset.choice;
     el.setAttribute("aria-label", p.name + " · " + k);
     if (p.notes[k]) el.value = p.notes[k];
     el.onchange = () =>
       run(() => {
         const value = el.selectedIndex ? el.value : "";
-        if (record.activity.some((e) => e.project === id)) {
+        if (p.active || record.activity.some((e) => e.project === id)) {
           const basis =
             record.activity.filter((e) => e.project === id && e.stage === 1)
               .length + 1;
@@ -247,10 +242,15 @@ run(() => {
       });
   });
   all("[data-report]").forEach(
-    (btn, i) =>
+    (btn) =>
       (btn.onclick = () =>
         run(() => {
-          add(record, ...samples[i], "Simulated Home-1 report", "Estimated");
+          const id = btn.dataset.report;
+          const [k, value] = samples[id];
+          const prior = latest(record, k);
+          const conflict = prior?.value && prior.value !== value;
+          if (conflict && !confirm("Keep the earlier value and add this sample as conflicting?")) return;
+          add(record, ...samples[id], "Home-1 sample · " + id, conflict ? "Conflicting" : "Estimated", sampleDate);
           persist();
           paint();
         })),
@@ -281,10 +281,10 @@ run(() => {
       }),
   );
   all("[data-topic]").forEach(
-    (a, i) =>
+    (a) =>
       (a.onclick = (e) => {
         e.preventDefault();
-        alert(record.projects[i].notes["Open questions"]);
+        alert(projectOf(a).notes["Open questions"]);
       }),
   );
   all(".sec-head").forEach((el, i) => {
