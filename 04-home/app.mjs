@@ -72,10 +72,10 @@ try {
 }
 // A returning visit from System resumes the owner record if present, otherwise the fictional example.
 // Redirect immediately and stop initialization to avoid flashes of obsolete content.
+let redirecting = false;
 if (fromSystem && !example && location.hash === "#returning" && !saved && !blocked) {
+  redirecting = true;
   location.replace("index.html?example=1&from=system#returning");
-  // Do not continue; the new load will handle the matrix.
-  throw new Error("Redirecting to fictional example matrix");
 }
 if (fromSystem) {
   const close = document.querySelector(".close-home");
@@ -504,8 +504,10 @@ function matrix() {
         <div class="panel-h"><span class="t">Orchestration</span><span class="s">possible routes</span></div>
         <div class="funnel"><div class="f-title">${latestStage.size} projects with owner notes</div>
           Your home record stays private. Choose the recipient and review the work package before sharing. Nothing here sends a request or places an order.</div>
-        <ul class="channel-list">${possibleRoutes.map(([icon, name, color]) =>
-          `<li><span class="ch-ico" style="color:${color}">${icon}</span><span class="ch-name">${name}</span><span class="ch-count">—</span></li>`).join("")}</ul>
+        <ul class="channel-list">${possibleRoutes.map(([icon, name, color], i) => {
+          const count = example ? [2,1,3,1,0,1][i] || 0 : (record.activity.filter(e => e.stage === i).length || 0);
+          return `<li data-channel="${i}" style="cursor:pointer"><span class="ch-ico" style="color:${color}">${icon}</span><span class="ch-name">${name}</span><span class="ch-count">${count || "—"}</span></li>`;
+        }).join("")}</ul>
       </div>
       <div class="panel"><div class="panel-h"><span class="t">Record archive</span><span class="s">dated owner notes</span></div>
         <div class="archive eventlog">${log || '<div class="empty-note">No notes recorded.</div>'}</div>
@@ -525,7 +527,14 @@ function openCell(project, stage, selected) {
   const prior = record.activity.filter(
     (e) => e !== selected && e.project === project && e.stage === stage,
   );
-  box.innerHTML =
+  const stageDetail = [
+  "Saved articles, videos, references and owner observations. Why they were retained.",
+  "Source measurements, reports, scope, design versions and unresolved conflicts.",
+  "Which revision was shared, selected recipient, returned answers, terms and refusals.",
+  "Owner decision, associated offer and receipt. No live payment or financing claim.",
+  "Recipient, declared handoff, milestones, delivery, inspection, warranty and preserved outcome."
+][stage] || "";
+box.innerHTML =
     '<div class="row"><p class="tag">HOME-1 · ' +
     esc(p.type) +
     '</p><button id="dismiss">Close</button></div>' +
@@ -534,6 +543,7 @@ function openCell(project, stage, selected) {
     " / " +
     name +
     "</h2>" +
+    (stageDetail ? '<p class="stage-context">' + esc(stageDetail) + '</p>' : '') +
     (selected ? '<section class="selected-note"><h3>Saved owner note</h3>' +
       receipt(selected, revisions.length) + '</section>' : "") +
     evidence(p) +
@@ -782,6 +792,13 @@ view.addEventListener("click", (e) => {
       value: amend ? "31 in" : "30 in", date: amend ? "2026-05-02" : "2026-04-18",
       status: amend || latest(r, "Finished sill height")?.value ? "Conflicting" : "Reported", at: now() });
   }, "Review the shared sill reference in both rows.");
+  if (d.channel != null) {
+    const names = ["Research", "Design / Configure", "Quote / Shop", "Purchase", "Fulfillment", "Shared outcomes"];
+    const name = names[Number(d.channel)] || "Route";
+    const count = record.activity.filter(e => e.stage === Number(d.channel)).length;
+    tell(name + " · " + (count || "No") + " owner notes in this stage. Open a cell or archive item for detail. Not a live vendor connection.");
+    return;
+  }
   if (d.event != null) {
     const entry = record.activity[Number(d.event)];
     return openCell(entry.project, entry.stage, entry);
@@ -900,24 +917,28 @@ document.querySelector(".sources").onclick = event => {
     begin(a.hash.slice(1));
   }
 };
-if (example || location.hash || blocked) showWorkspace();
-else {
-  $("helper").hidden = true;
-  $("resume").hidden = !saved;
-  if (saved) {
-    $("returning").href = "index.html#table";
-    $("returning").querySelector("span").textContent = "My projects →";
+if (redirecting) {
+  // Page is navigating away; do not initialize the old view.
+} else {
+  if (example || location.hash || blocked) showWorkspace();
+  else {
+    $("helper").hidden = true;
+    $("resume").hidden = !saved;
+    if (saved) {
+      $("returning").href = "index.html#table";
+      $("returning").querySelector("span").textContent = "My projects →";
+    }
   }
-}
-$("resume").querySelector("a").onclick = event => {
-  event.preventDefault();
-  go("home");
-};
-if ((example && location.hash !== "#new") || location.hash === "#table" ||
-    (fromSystem && location.hash === "#returning" && saved && !blocked)) page = "table";
-if (location.hash === "#projects") page = "lib";
-render(example && location.hash === "#new" ? 5 : undefined);
-if (example && location.hash === "#new") $("name").focus();
+  $("resume").querySelector("a").onclick = event => {
+    event.preventDefault();
+    go("home");
+  };
+  if ((example && location.hash !== "#new") || location.hash === "#table" ||
+      (fromSystem && location.hash === "#returning" && saved && !blocked)) page = "table";
+  if (location.hash === "#projects") page = "lib";
+  render(example && location.hash === "#new" ? 5 : undefined);
+  if (example && location.hash === "#new") $("name").focus();
 
-begin(location.hash.slice(1));
-if (example && location.hash === "#returning") window.scrollTo(0, 0);
+  begin(location.hash.slice(1));
+  if (example && location.hash === "#returning") window.scrollTo(0, 0);
+}
