@@ -26,7 +26,7 @@ const pins = {
   "03-helper/AI-ASSISTED-INTAKE.md": "d64c3012990dfdf9036281ac0fa11dbc5874c793",
   "03-helper/critical-fit-alcove-agent-evaluation.md":
     "4e2ef708c949063f3fafe9ff5657ec97e5d8a7d2",
-  "README.md": "dd508d6920fe09677a7e8f148738d34e148ae4de",
+  "README.md": "d7aa0665d2995f5e4f2a94e070d46f255a68c37f",
 };
 for (const [path, sha] of Object.entries(pins))
   test(path, () => {
