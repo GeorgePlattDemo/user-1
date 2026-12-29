@@ -9,7 +9,7 @@ Use Node 24 and Python 3 with sibling checkouts named `user-1`, `store-one` and,
 | G1 · Four profiles | `STORE_ROOT="$PWD/store-one" node user-1/start-cluster.mjs` | [Home-1 intake](http://127.0.0.1:3000/06-custody/intake.html). The four profiles demonstrate different levels of participation. |
 | G2 · Two yards | `node Store-2/start.mjs` | The printed User-1 address. Load Greensboro, select both yards and preview the brace request. Keep manager keys private. |
 
-The G2 launcher supplies two independent yard connections to the same User-1 workspace software. Each launch uses its own local records. [Store Two](https://github.com/GeorgePlattDemo/Store-2#where-store-two-belongs) describes the reviewed reference revisions and the single-board milling trial. Stop the active launcher with Ctrl+C.
+The G2 launcher supplies two independent yard connections to the same User-1 workspace software. Each launch uses its own local records. [Store Two](https://github.com/GeorgePlattDemo/Store-2#follow-one-job) describes the reviewed reference revisions and the single-board milling trial. Stop the active launcher with Ctrl+C.
 
 
 Program owns research, shared architecture and [Definitions 2.0](../02-governance/README.md). Use the local implementation and verification guides below. Dated records describe their own revisions.
@@ -19,6 +19,7 @@ Program owns research, shared architecture and [Definitions 2.0](../02-governanc
 | Topic | Document |
 |---|---|
 | Helper authority | [Static guidance, server behavior and owner controls](../03-helper/README.md) |
+| Optional AI / agent adapter | [Provider-neutral adapter](../04-home/advisory-adapter.mjs) · [Five verification tests](../05-verification/advisory-adapter.test.mjs); external AI disabled |
 | Local status and refusal profile | [01-definitions/STATUS-AND-REFUSALS.md](../01-definitions/STATUS-AND-REFUSALS.md) |
 | Contract byte pin | [contracts/store-one/PIN.md](../contracts/store-one/PIN.md) and [contracts/store-one/PIN.json](../contracts/store-one/PIN.json) |
 | How to run the checks | [05-verification/README.md](../05-verification/README.md) |
