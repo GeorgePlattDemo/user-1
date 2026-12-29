@@ -19,7 +19,7 @@ Saving a project, sharing a definition and accepting an offer are separate decis
 | [Make something](https://user-1-production-9485a3c4.up.railway.app/04-home/guest.html#alcove) | Change the top shelf height in the alcove. Ask the yard for a fresh answer. Try cherry and see the refusal. |
 | [Returning User](https://user-1-production-9485a3c4.up.railway.app/index.html?example=1#returning) | Explore the modeled Home-1 working matrix, its projects, source records and archive. |
 | [← Back to intake](https://user-1-production-9485a3c4.up.railway.app/04-home/example.html) | See how measurements, reports, plans and other sources can inform the record. |
-| [Save a build version](https://github.com/GeorgePlattDemo/new-system/blob/main/public/live/system-build-current.html) | The current System source supports sending a proposed build version to User-1 for explicit attachment to the home record. Hosted availability is not established here. |
+| [Save a build version](https://system-candidate-production.up.railway.app/live/system-build-current.html#projects) | Open a project in System and choose “Save this version to my home record” to attach the proposed build to the owner’s record. Saving buys nothing. |
 | [Compare independent yards](https://github.com/GeorgePlattDemo/user-1/blob/main/docs/INDEX.md#run-the-local-demonstrations) | In the local two-yard demonstration, select recipients, preview the brace package and compare offers. |
 | [Review a receipt](https://github.com/GeorgePlattDemo/user-1/blob/main/04-home/CONTINUITY.md#current-owner-record) | Recover the accepted offer's simulated receipt. It records a decision, not an installation or physical release. |
 
