@@ -178,6 +178,60 @@ export const prompts = [
   "What result would satisfy you? For example, decide whether the shelves must be level before choosing the tools.",
 ];
 export const labels = fields.flatMap((x) => x[2]);
+// Archived evidence, never an executable Store work package or commercial authority.
+export const woodBuildTypes = Object.freeze({
+  "start-own": "Start your own", alcove: "Critical fit",
+  "window-seat": "Space utilization", outdoor: "Outdoor build",
+  playhouse: "Playhouse arched window", "registered-components": "Start your own"
+});
+export function checkWoodBuild(build) {
+  const object = x => x && typeof x === "object" && !Array.isArray(x);
+  const str = x => typeof x === "string" && x.length > 0 && x.length <= 1500;
+  const reject = () => { throw Error("Invalid or unidentified woodworking version. Nothing was saved."); };
+  if (!object(build) || Object.keys(build).sort().join("|") !==
+      "answer|capturedAt|definition|physicalRelease|revision|schema|services|tile" ||
+      build.schema !== "stb-home-build-v1" || build.physicalRelease !== false ||
+      !Object.hasOwn(woodBuildTypes, build.tile) || !str(build.capturedAt) ||
+      !Number.isFinite(Date.parse(build.capturedAt)) || !object(build.revision) ||
+      build.revision.tileId !== build.tile || !str(build.revision.definitionRevisionId) ||
+      !object(build.revision.facts) || !Object.keys(build.revision.facts).length ||
+      (build.definition !== null && !object(build.definition)) ||
+      (build.answer !== null && (!object(build.answer) ||
+        build.answer.definitionRevisionId !== build.revision.definitionRevisionId)) ||
+      !Array.isArray(build.services) || !build.services.every(str)) reject();
+  // Reject any non-JSON or excessively deep object rather than interpreting it.
+  function json(value, depth = 0) {
+    if (depth > 40) reject();
+    if (value === null || typeof value === "boolean" || typeof value === "string" ||
+        (typeof value === "number" && Number.isFinite(value))) return;
+    if (Array.isArray(value)) return value.forEach(v => json(v, depth + 1));
+    if (!object(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) reject();
+    for (const [k, v] of Object.entries(value)) {
+      if (["__proto__", "prototype", "constructor"].includes(k)) reject();
+      json(v, depth + 1);
+    }
+  }
+  json(build);
+  if (new TextEncoder().encode(JSON.stringify(build)).length > 1000000) reject();
+  return build;
+}
+export function appendWoodBuild(record, build, target, title, at) {
+  checkWoodBuild(build);
+  const type = woodBuildTypes[build.tile];
+  if (target === null) {
+    target = record.projects.length;
+    record.projects.push({type, name:title, active:true, at,
+      notes:Object.fromEntries([...details, ...(choices[type] || [])].map(key => [key, ""]))});
+  } else if (!Number.isInteger(target) || record.projects[target]?.type !== type) {
+    throw Error("Choose a matching woodworking project.");
+  }
+  record.projects[target].active = true;
+  const basis = designs(record, target).length + 1;
+  record.activity.push({at, project:target, stage:1, basis,
+    note:"Woodworking version saved · " + (build.answer ? "Store response archived" : "No current Store response"),
+    ref:"Scan-to-Build · " + build.revision.definitionRevisionId, woodBuild:structuredClone(build)});
+  return target;
+}
 export const blank = () => ({
   schema: "user-1/home-1/v2",
   activity: [],
@@ -270,7 +324,8 @@ export function check(r) {
   assert(Array.isArray(r.activity) && r.activity.length <= 5000);
   const versions = new Map();
   for (const e of r.activity) {
-    exact(e, ["at", "project", "stage", "note", "ref", "basis"]);
+    exact(e, ["at", "project", "stage", "note", "ref", "basis",
+      ...(Object.hasOwn(e, "woodBuild") ? ["woodBuild"] : [])]);
     assert(
       time(e.at) &&
         Number.isInteger(e.project) &&
@@ -281,6 +336,9 @@ export function check(r) {
       Number.isInteger(e.stage) && e.stage >= 0 && e.stage < stages.length,
     );
     assert(str(e.note) && e.note.trim() && str(e.ref));
+    if (Object.hasOwn(e, "woodBuild")) {
+      assert(e.stage === 1 && woodBuildTypes[checkWoodBuild(e.woodBuild).tile] === r.projects[e.project].type);
+    }
     const count = versions.get(e.project) || 0;
     if (e.stage === 1) {
       assert(e.basis === count + 1);
