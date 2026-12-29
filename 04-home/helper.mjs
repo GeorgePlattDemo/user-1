@@ -1,6 +1,7 @@
 // Intake helper. Prices, stock and species come only from tool results.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { runAdvisory } from './advisory-adapter.mjs';
 
 export const toolNames = [
   'get_home_record',
@@ -78,7 +79,11 @@ async function callTool(name, args, tools) {
   return tools[name](args || {});
 }
 
-export async function runHelper(input, tools) {
+export async function runHelper(input, tools, advisoryContext) {
+  if (input && Object.hasOwn(input, 'advisory')) {
+    if (Object.keys(input).length !== 1) return { mode: 'advisory', error: 'INVALID_ADVISORY_REQUEST', proposals: [] };
+    return runAdvisory(input.advisory, advisoryContext);
+  }
   const baseline = loadBaseline();
   if (input?.tool) {
     const result = await callTool(input.tool, input.args, tools);

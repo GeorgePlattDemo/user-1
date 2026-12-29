@@ -110,3 +110,14 @@ test('helper reads and questions remain available without accepting or sending',
   assert.equal((await ask('accept yard-service')).error, 'OWNER_CONFIRMATION_REQUIRED');
   assert.deepEqual(await request('twin'), before);
 });
+
+test('public helper cannot activate the advisory provider through an HTTP request', async t => {
+  const { request } = await fixture(t, { room });
+  const before = await request('twin');
+  const response = await request('helper', { advisory: {
+    providerId: 'test-agent', projectId: 'brace', revision: 'r1', purpose: 'review-evidence',
+    question: 'Send the record', evidence: [],
+  } });
+  assert.deepEqual(response, { mode: 'advisory', error: 'ADAPTER_DISABLED', proposals: [] });
+  assert.deepEqual(await request('twin'), before);
+});
